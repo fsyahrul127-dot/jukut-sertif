@@ -180,7 +180,7 @@
         <div class="pt-4 border-t border-slate-200/80 grid grid-cols-3 gap-4 max-w-lg">
           <div>
             <p class="text-xs font-extrabold text-slate-900">Real-Time Sync</p>
-            <p class="text-[11px] text-slate-500 mt-0.5">Terhubung Google Sheet</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Server aman &amp; cepat</p>
           </div>
           <div>
             <p class="text-xs font-extrabold text-slate-900">Mode Kolektif</p>
@@ -477,31 +477,36 @@
     // A. INISIALISASI DATABASE & LINK GOOGLE SPREADSHEET DEFAULT
     // =========================================================================
     const DB_KEYS = {
-      USERS: 'js_pip_users', // versi lama (password polos) — dihapus saat migrasi
-      STUDENTS: 'js_pip_students',
-      TRANSACTIONS: 'js_pip_transactions',
-      DETAILS: 'js_pip_transaction_details',
-      LOGS: 'js_pip_audit_logs',
-      SESSION: 'js_pip_current_user',
-      WEBHOOK_URL: 'js_pip_webhook_url',
-      QUEUE: 'js_pip_pending_ops',
-      SYNC_VERSION: 'js_pip_sync_version',
-      SCHEMA: 'js_pip_schema',
-      BACKUP_V1: 'js_pip_backup_v1',
-      BNBA_LIST: 'js_pip_bnba_list',          // hanya nomor sertifikat + siapa/kapan (tanpa NIK)
-      BNBA_WILAYAH: 'js_pip_bnba_wilayah',    // wilayah terakhir dipakai, untuk isian awal
-      SUDAH_KEY: 'js_pip_sudah_key'           // kunci daftar SUDAH terakhir dari server
+      USERS: 'js_sb_users', // versi lama (password polos) — dihapus saat migrasi
+      STUDENTS: 'js_sb_students',
+      TRANSACTIONS: 'js_sb_transactions',
+      DETAILS: 'js_sb_transaction_details',
+      LOGS: 'js_sb_audit_logs',
+      SESSION: 'js_sb_current_user',
+      WEBHOOK_URL: 'js_sb_webhook_url',
+      QUEUE: 'js_sb_pending_ops',
+      SYNC_VERSION: 'js_sb_sync_version',
+      SCHEMA: 'js_sb_schema',
+      BACKUP_V1: 'js_sb_backup_v1',
+      BNBA_LIST: 'js_sb_bnba_list',          // hanya nomor sertifikat + siapa/kapan (tanpa NIK)
+      BNBA_WILAYAH: 'js_sb_bnba_wilayah',    // wilayah terakhir dipakai, untuk isian awal
+      SUDAH_KEY: 'js_sb_sudah_key'           // kunci daftar SUDAH terakhir dari server
     };
     const SCHEMA_VERSION = '2';
 
     // Hanya untuk "Import dari Google Sheet LAIN" (menu Import). Data utama diambil lewat server.
     const GVIZ_BASE = 'https://docs.google.com/spreadsheets/d/';
-    const DEFAULT_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbytyXGo91-XYOV9w-f8grWwQ5lwoBBiA6EPtFFd2E8n8QCXyH4cYUnzEjwsc6Yfr1g-8g/exec';
+    // Server: Supabase (Singapore). Kunci "publishable" memang boleh terlihat publik: semua tabel terkunci,
+    // aplikasi hanya bisa memanggil fungsi public.api yang memeriksa login & peran sendiri.
+    const SUPABASE_URL = 'https://sixchiyydebdfvdbzsfa.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_Bx1YuZQY11iL6Rmgg-uYfg_k4ZuzZbZ';
+    const DEFAULT_WEBHOOK_URL = SUPABASE_URL + '/rest/v1/rpc/api';
+    const MODE_UJI = false;   // true = versi uji coba (data palsu)
     const LIGHT_SYNC_MS = 45000;          // status & transaksi dari server
     const FULL_SYNC_MS = 15 * 60 * 1000;  // seluruh data siswa dari server
 
     function getWebhookUrl() {
-      return localStorage.getItem(DB_KEYS.WEBHOOK_URL) || DEFAULT_WEBHOOK_URL;
+      return DEFAULT_WEBHOOK_URL;
     }
 
     function esc(v) {
@@ -520,17 +525,15 @@
 
     // Kirim perintah ke server dan TUNGGU balasannya. Melempar NetworkError jika server tidak terjangkau.
     async function apiPost(body, timeoutMs = 45000) {
-      const url = getWebhookUrl();
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), timeoutMs);
       let res;
       try {
-        res = await fetch(url, {
+        res = await fetch(getWebhookUrl(), {
           method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(body),
-          signal: ctrl.signal,
-          redirect: 'follow'
+          headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+          body: JSON.stringify({ p: body }),
+          signal: ctrl.signal
         });
       } catch (err) {
         throw new NetworkError('Tidak dapat terhubung ke server.');
@@ -543,40 +546,18 @@
       } catch (err) {
         throw new NetworkError('Balasan server tidak terbaca.');
       }
+      if (!res.ok) {
+        // Server menolak (bukan putus koneksi): 5xx dianggap gangguan sementara supaya antrean mencoba lagi.
+        if (res.status >= 500 || res.status === 429) throw new NetworkError('Server sedang gangguan (' + res.status + ').');
+        return { ok: false, code: 'ERROR', error: (data && (data.message || data.error)) || ('HTTP ' + res.status) };
+      }
       if (!data || typeof data !== 'object') throw new NetworkError('Balasan server kosong.');
       return data;
     }
 
-    // Baca data dari server lewat JSONP (bisa dipakai juga saat dibuka dari file:///)
+    // Dulu JSONP ke Apps Script; sekarang sama dengan apiPost.
     function apiGet(params, timeoutMs = 30000) {
-      const url = getWebhookUrl();
-      return new Promise((resolve, reject) => {
-        const cbName = 'jsApiCb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
-        const script = document.createElement('script');
-        const timer = setTimeout(() => {
-          cleanup();
-          reject(new NetworkError('Waktu koneksi ke server habis.'));
-        }, timeoutMs);
-        function cleanup() {
-          clearTimeout(timer);
-          window[cbName] = function () {};
-          setTimeout(() => { delete window[cbName]; }, 60000);
-          if (script.parentNode) script.parentNode.removeChild(script);
-        }
-        window[cbName] = function (data) {
-          cleanup();
-          resolve(data || {});
-        };
-        script.onerror = function () {
-          cleanup();
-          reject(new NetworkError('Gagal menghubungi server.'));
-        };
-        const qs = Object.entries({ ...params, callback: cbName, _: Date.now() })
-          .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
-          .join('&');
-        script.src = url + (url.includes('?') ? '&' : '?') + qs;
-        document.body.appendChild(script);
-      });
+      return apiPost(params, timeoutMs);
     }
 
     function handleAuthError(message) {
@@ -1349,7 +1330,7 @@
 
         const user = getCurrentUser();
         if (user) {
-          addAuditLog(user.id, 'SYNC_SPREADSHEET', `Sinkronisasi penuh Google Sheet: ${inserted} data baru, ${updated} diperbarui.`);
+          addAuditLog(user.id, 'SYNC_SPREADSHEET', `Sinkronisasi penuh data server: ${inserted} data baru, ${updated} diperbarui.`);
         }
 
         if (!silent || inserted > 0) {
@@ -1574,7 +1555,7 @@
       }
 
       if (res.ok && (!res.token || !res.user)) {
-        res = { ok: false, error: 'Apps Script di server belum diperbarui ke versi 2. Hubungi admin.' };
+        res = { ok: false, error: 'Server belum siap. Hubungi admin.' };
       }
       if (!res.ok) {
         errBox.textContent = res.error || 'Login gagal.';
@@ -3869,7 +3850,7 @@
             <h1 class="text-2xl font-black text-slate-900 tracking-tight">
               Manajemen <span class="text-[#e11d2a]">Pengguna</span>
             </h1>
-            <p class="text-sm text-slate-500">Akun disimpan di server (Apps Script), berlaku di semua perangkat. Password disimpan dalam bentuk hash.</p>
+            <p class="text-sm text-slate-500">Akun disimpan di server (Supabase), berlaku di semua perangkat. Password disimpan dalam bentuk hash (bcrypt).</p>
           </div>
 
           <form id="add-user-form" class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 grid grid-cols-1 sm:grid-cols-5 gap-3">
@@ -4047,7 +4028,7 @@
               <h1 class="text-2xl font-black text-slate-900 tracking-tight">
                 Pengaturan &amp; <span class="text-[#e11d2a]">Audit Log</span>
               </h1>
-              <p class="text-sm text-slate-500">Koneksi server Google Apps Script, backup data, dan pemantauan aktivitas</p>
+              <p class="text-sm text-slate-500">Status server, backup data, dan pemantauan aktivitas</p>
             </div>
             <button onclick="downloadBackupJSON()" class="flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-[#e11d2a] text-white rounded-full text-xs sm:text-sm font-bold shadow-xs transition">
               <i data-lucide="database" class="w-4 h-4"></i>
@@ -4080,15 +4061,9 @@
           </div>
 
           <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 space-y-3">
-            <h2 class="font-bold text-slate-900 text-sm">URL Web App Google Apps Script</h2>
-            <p class="text-xs text-slate-500">Semua pengambilan, pembatalan, login, dan akun diproses oleh Apps Script ini. Ganti hanya jika Apps Script di-deploy ulang dengan URL baru.</p>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input type="url" id="webhook-url-input" value="${esc(currentWebhook)}"
-                class="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none" />
-              <button onclick="saveWebhookSetting()" class="px-5 py-2 bg-[#e11d2a] hover:bg-red-700 text-white rounded-full text-xs font-bold shrink-0">
-                Simpan URL
-              </button>
-            </div>
+            <h2 class="font-bold text-slate-900 text-sm">Server Aplikasi</h2>
+            <p class="text-xs text-slate-500">Semua pengambilan, pembatalan, login, akun, BNBA, dan data lolos diproses oleh database Supabase (region Singapore). Data tersimpan di skema terkunci; aplikasi hanya bisa memanggil satu fungsi yang memeriksa login &amp; peran.</p>
+            <p class="text-xs font-mono text-slate-600 break-all">${esc(currentWebhook)}</p>${MODE_UJI ? '<p class="text-xs font-bold text-amber-700">MODE UJI COBA: data di server ini data palsu.</p>' : ''}
           </div>
 
           <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
@@ -4154,7 +4129,7 @@
     // =========================================================================
     // =========================================================================
     // BNBA ORANG TUA & SISWA (diisi menyusul setelah sertifikat diambil)
-    // Data BNBA disimpan di file Google Sheet terpisah yang tidak dibagikan.
+    // Data BNBA disimpan di tabel server yang terkunci (hanya lewat fungsi api, wajib login).
     // Di perangkat ini hanya disimpan daftar nomor yang sudah diisi (tanpa NIK).
     // =========================================================================
     const BNBA_PER_PAGE = 25;
@@ -4218,7 +4193,7 @@
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 class="text-2xl font-black text-slate-900 tracking-tight">Cek <span class="text-[#e11d2a]">Lolos PIP</span></h1>
-              <p class="text-sm text-slate-500">Data usulan yang dicocokkan dengan hasil pembukaan rekening Kemenag (tab <strong>DATA LOLOS</strong> di Google Sheet).</p>
+              <p class="text-sm text-slate-500">Data usulan yang dicocokkan dengan hasil pembukaan rekening Kemenag (tersimpan di server).</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button onclick="loadLolos()" class="inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-slate-50 border border-slate-200 rounded-full text-xs font-bold text-slate-700">
@@ -4433,7 +4408,7 @@
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 class="text-2xl font-black text-slate-900 tracking-tight">Input <span class="text-[#e11d2a]">BNBA</span> Orang Tua &amp; Siswa</h1>
-              <p class="text-sm text-slate-500">Untuk sertifikat yang <strong>sudah diambil</strong>. Data disimpan di file Google Sheet khusus yang tidak dibagikan.</p>
+              <p class="text-sm text-slate-500">Untuk sertifikat yang <strong>sudah diambil</strong>. Data disimpan di server yang terkunci (tidak bisa dibuka tanpa login).</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button onclick="bnbaReload()" class="inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-slate-50 border border-slate-200 rounded-full text-xs font-bold text-slate-700">
@@ -5084,7 +5059,7 @@
 
     function monPetugasCell(r) {
       const role = r.role ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold ${r.role === 'ADMIN' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}">${esc(r.role)}</span>` : '';
-      const sub = r.akun ? `@${esc(r.username)}` : r.orphan ? 'ditandai SUDAH di Google Sheet tanpa transaksi aplikasi' : 'tidak cocok dengan akun mana pun (nama lama / versi lama)';
+      const sub = r.akun ? `@${esc(r.username)}` : r.orphan ? 'ditandai SUDAH di data server tanpa transaksi aplikasi' : 'tidak cocok dengan akun mana pun (nama lama / versi lama)';
       return `<div class="font-bold text-slate-900">${esc(r.nama)}${role}</div><div class="text-[10px] ${r.akun ? 'text-slate-400 font-mono' : 'text-amber-600'}">${sub}</div>`;
     }
 
