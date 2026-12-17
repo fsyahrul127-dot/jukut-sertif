@@ -113,12 +113,13 @@
       </a>
 
       <!-- Center Navigation -->
-      <nav class="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
+      <nav class="hidden md:flex items-center gap-5 lg:gap-8 text-sm font-semibold text-slate-600 whitespace-nowrap">
         <button onclick="showLandingPage()" class="text-[#e11d2a] font-bold relative py-1">
           Beranda
           <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-5 h-0.5 bg-[#e11d2a] rounded-full"></span>
         </button>
         <button onclick="openPublicSearchModal()" class="hover:text-[#e11d2a] transition">Cek Sertifikat</button>
+        <button onclick="openLolosModal()" class="hover:text-[#e11d2a] transition">Cek Lolos PIP</button>
         <button onclick="goToLoginOrApp('dashboard')" class="hover:text-[#e11d2a] transition">Dashboard</button>
         <button onclick="goToLoginOrApp('collective')" class="hover:text-[#e11d2a] transition">Kolektif</button>
         <button onclick="goToLoginOrApp('reports')" class="hover:text-[#e11d2a] transition">Laporan</button>
@@ -165,8 +166,13 @@
           </button>
 
           <button onclick="openPublicSearchModal()" class="inline-flex items-center gap-3 px-8 py-4 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm sm:text-base rounded-full border border-slate-200 shadow-sm transition">
-            <span>Cek Status PIP</span>
+            <span>Cek Sertifikat</span>
             <i data-lucide="search" class="w-5 h-5 text-[#e11d2a]"></i>
+          </button>
+
+          <button onclick="openLolosModal()" class="inline-flex items-center gap-3 px-8 py-4 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm sm:text-base rounded-full border border-slate-200 shadow-sm transition">
+            <span>Cek Lolos PIP</span>
+            <i data-lucide="badge-check" class="w-5 h-5 text-[#e11d2a]"></i>
           </button>
         </div>
 
@@ -253,6 +259,33 @@
         </form>
         <div id="public-search-results" class="max-h-80 overflow-y-auto space-y-3 text-sm">
           <p class="text-center text-slate-400 py-6 text-xs">Ketik nomor sertifikat atau nama siswa untuk mengecek status pengambilan.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Cek Lolos PIP (umum, hanya NISN) -->
+  <div id="public-lolos-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-xl w-full overflow-hidden border border-slate-200">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between border-b-4 border-[#e11d2a]">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="badge-check" class="w-5 h-5 text-[#e11d2a]"></i>
+          <h3 class="font-bold text-base">Cek Lolos PIP</h3>
+        </div>
+        <button onclick="closeLolosModal()" class="p-1.5 hover:bg-white/10 rounded-full transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <form id="public-lolos-form" class="flex flex-col sm:flex-row gap-3">
+          <input type="text" id="public-lolos-input" required inputmode="numeric" maxlength="12" autocomplete="off" placeholder="Masukkan NISN siswa (10 digit)"
+            class="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-mono focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none" />
+          <button type="submit" class="px-6 py-3 bg-[#e11d2a] hover:bg-red-700 text-white rounded-2xl text-sm font-bold shadow-md shadow-red-600/20 transition">
+            Cek
+          </button>
+        </form>
+        <div id="public-lolos-result" class="text-sm">
+          <p class="text-center text-slate-400 py-6 text-xs">Masukkan NISN lengkap untuk mengecek status PIP siswa.</p>
         </div>
       </div>
     </div>
@@ -1448,6 +1481,77 @@
           : '');
     });
 
+    // ---------------------------------------------------------------------
+    // Cek lolos PIP (umum): hanya NISN 10 digit, nama disamarkan oleh server.
+    // ---------------------------------------------------------------------
+    function lolosBadgeClass(status) {
+      const s = String(status || '').toUpperCase();
+      if (s === 'LOLOS') return 'bg-emerald-100 text-emerald-800';
+      if (s.indexOf('BELUM BERHASIL') === 0) return 'bg-amber-100 text-amber-800';
+      if (s === 'TIDAK LOLOS') return 'bg-rose-100 text-rose-800';
+      return 'bg-slate-200 text-slate-700';
+    }
+
+    function openLolosModal() {
+      document.getElementById('public-lolos-modal').classList.remove('hidden');
+      document.getElementById('public-lolos-input').focus();
+      lucide.createIcons();
+    }
+
+    function closeLolosModal() {
+      document.getElementById('public-lolos-modal').classList.add('hidden');
+    }
+
+    let publicLolosBusy = false;
+    document.getElementById('public-lolos-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const input = document.getElementById('public-lolos-input');
+      const box = document.getElementById('public-lolos-result');
+      const nisn = input.value.replace(/\s+/g, '');
+      if (publicLolosBusy) return;
+      if (!/^\d{10}$/.test(nisn)) {
+        box.innerHTML = '<p class="text-center text-rose-600 font-semibold py-6 text-xs">NISN harus 10 digit angka.</p>';
+        return;
+      }
+      publicLolosBusy = true;
+      box.innerHTML = '<p class="text-center text-slate-500 font-semibold py-6 text-xs">Mengecek data...</p>';
+      let res;
+      try {
+        res = await apiGet({ action: 'cek_lolos', q: nisn }, 30000);
+      } catch (err) {
+        res = { ok: false, error: 'Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.' };
+      } finally {
+        publicLolosBusy = false;
+      }
+      if (!res.ok) {
+        box.innerHTML = `<p class="text-center text-rose-600 font-semibold py-6 text-xs">${esc(res.error || 'Pengecekan gagal.')}</p>`;
+        return;
+      }
+      if (!res.found) {
+        box.innerHTML = `
+          <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-center space-y-1">
+            <p class="font-bold text-slate-800">NISN <span class="font-mono">${esc(nisn)}</span> tidak ditemukan di data usulan kami.</p>
+            <p class="text-xs text-slate-500">Periksa kembali NISN-nya. Bila sudah benar, hubungi koordinator atau sekolah untuk informasi lebih lanjut.</p>
+          </div>`;
+        return;
+      }
+      const items = res.items || [];
+      box.innerHTML = `<div class="space-y-3 max-h-80 overflow-y-auto">` + items.map((it) => `
+        <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p class="text-xs text-slate-500">NISN <span class="font-mono">${esc(nisn)}</span></p>
+              <h4 class="font-bold text-slate-900">${esc(it.nama || '-')}</h4>
+              <p class="text-xs text-slate-500">${esc(it.sekolah || '-')}${it.kab ? ' &bull; ' + esc(it.kab) : ''}</p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-extrabold ${lolosBadgeClass(it.status)}">${esc(it.status || '-')}</span>
+          </div>
+          ${it.keterangan ? `<p class="text-xs text-slate-700">Keterangan: <strong>${esc(it.keterangan)}</strong></p>` : ''}
+        </div>`).join('') + `</div>` +
+        (items.length > 1 ? `<p class="text-[11px] text-amber-700 mt-2 text-center">NISN ini tercatat untuk ${items.length} siswa. Cocokkan nama &amp; sekolah, atau hubungi koordinator.</p>` : '') +
+        `<p class="text-[11px] text-slate-400 mt-2 text-center">Nama disamarkan untuk menjaga data pribadi siswa.</p>`;
+    });
+
     document.getElementById('login-form').addEventListener('submit', async function (e) {
       e.preventDefault();
       const username = document.getElementById('login-username').value.trim();
@@ -1501,6 +1605,7 @@
       localStorage.removeItem(DB_KEYS.SESSION);
       // Data siswa & transaksi tidak ditinggal di perangkat (kecuali masih ada yang belum terkirim).
       if (!pending) clearLocalData();
+      Object.assign(lolosState, { q: '', koordinator: '', status: '', page: 1, koorList: null, jumlah: 0, res: null, error: '', reqId: lolosState.reqId + 1 });
       showLandingPage();
       if (user && user.token) {
         try {
@@ -1573,6 +1678,7 @@
         { id: 'collective', label: 'Pengambilan Kolektif', icon: 'users' },
         { id: 'bnba', label: 'Input BNBA', icon: 'clipboard-list' },
         { id: 'students', label: 'Data Sertifikat', icon: 'database' },
+        { id: 'lolos', label: 'Cek Lolos PIP', icon: 'badge-check' },
         { id: 'reports', label: 'Laporan Pengambilan', icon: 'file-spreadsheet' },
         { id: 'transactions', label: 'Riwayat Transaksi', icon: 'history' }
       ];
@@ -1621,6 +1727,7 @@
         case 'collective': renderCollectivePage(container); break;
         case 'bnba': renderBnbaPage(container); break;
         case 'students': renderStudentsPage(container); break;
+        case 'lolos': renderLolosPage(container); break;
         case 'reports': renderReportsPage(container); break;
         case 'transactions': renderTransactionsPage(container); break;
         case 'monitor': renderMonitorPage(container); break;
@@ -4057,6 +4164,227 @@
     ];
     let bnbaPage = 1;
     let bnbaFilter = { q: '', sekolah: '', status: 'BELUM', milik: '' };
+    // =========================================================================
+    // HALAMAN CEK LOLOS PIP (petugas) — data dicari di server, tidak disimpan di perangkat
+    // =========================================================================
+    const LOLOS_PAGE_SIZE = 100;
+    const LOLOS_EXPORT_MAX = 10000;
+    const lolosState = { q: '', koordinator: '', status: '', page: 1, koorList: null, jumlah: 0, res: null, loading: false, error: '', reqId: 0 };
+
+    function lolosRow(fields, r) {
+      const o = {};
+      fields.forEach((f, i) => { o[f] = r[i] || ''; });
+      return o;
+    }
+
+    async function lolosRequest(extra) {
+      const user = getCurrentUser();
+      if (!user || !user.token) return { ok: false, code: 'AUTH' };
+      return apiPost(Object.assign({
+        action: 'lolos_cari', token: user.token,
+        q: lolosState.q, koordinator: lolosState.koordinator, status: lolosState.status
+      }, extra), 60000);
+    }
+
+    async function loadLolos() {
+      const id = ++lolosState.reqId;
+      lolosState.loading = true;
+      lolosState.error = '';
+      renderLolosResults();
+      let res;
+      try {
+        res = await lolosRequest({ offset: (lolosState.page - 1) * LOLOS_PAGE_SIZE, limit: LOLOS_PAGE_SIZE, meta: lolosState.koorList ? 0 : 1 });
+      } catch (err) {
+        res = { ok: false, error: 'Tidak dapat terhubung ke server. Periksa koneksi internet.' };
+      }
+      if (id !== lolosState.reqId) return;   // sudah ada pencarian yang lebih baru
+      lolosState.loading = false;
+      if (res.code === 'AUTH') { handleAuthError(); return; }
+      if (!res.ok) {
+        lolosState.error = res.error || 'Gagal memuat data.';
+        lolosState.res = null;
+      } else {
+        if (res.koordinator) { lolosState.koorList = res.koordinator; lolosState.jumlah = res.jumlah || 0; }
+        lolosState.res = res;
+      }
+      if (currentPage !== 'lolos') return;
+      renderLolosFilters();
+      renderLolosResults();
+    }
+
+    function renderLolosPage(container) {
+      container.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-black text-slate-900 tracking-tight">Cek <span class="text-[#e11d2a]">Lolos PIP</span></h1>
+              <p class="text-sm text-slate-500">Data usulan yang dicocokkan dengan hasil pembukaan rekening Kemenag (tab <strong>DATA LOLOS</strong> di Google Sheet).</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="loadLolos()" class="inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-slate-50 border border-slate-200 rounded-full text-xs font-bold text-slate-700">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i> Muat Ulang
+              </button>
+              <button onclick="exportLolosExcel()" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-[#e11d2a] text-white rounded-full text-xs font-bold">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export Excel (sesuai saringan)
+              </button>
+            </div>
+          </div>
+
+          <div id="lolos-summary" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+
+          <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200/80 grid grid-cols-1 md:grid-cols-4 gap-3">
+            <input id="lolos-q" type="text" value="${esc(lolosState.q)}" placeholder="Cari nama siswa / NISN / sekolah..." class="md:col-span-2 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none" />
+            <select id="lolos-koor" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
+            <select id="lolos-status" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-900 text-white border-b-4 border-[#e11d2a]">
+                <tr>
+                  <th class="px-3 py-3 font-bold uppercase tracking-wider">No</th>
+                  <th class="px-3 py-3 font-bold uppercase tracking-wider">NISN</th>
+                  <th class="px-3 py-3 font-bold uppercase tracking-wider">Nama Siswa</th>
+                  <th class="px-3 py-3 font-bold uppercase tracking-wider">Sekolah</th>
+                  <th class="px-3 py-3 font-bold uppercase tracking-wider">Kelas</th>
+                  <th class="px-3 py-3 font-bold uppercase tracking-wider">Kab/Kota</th>
+                  <th class="px-3 py-3 font-bold uppercase tracking-wider">Koordinator</th>
+                  <th class="px-3 py-3 font-bold uppercase tracking-wider">Kategori</th>
+                  <th class="px-3 py-3 font-bold uppercase tracking-wider">Status</th>
+                  <th class="px-3 py-3 font-bold uppercase tracking-wider">Keterangan</th>
+                  <th class="px-3 py-3 font-bold uppercase tracking-wider">Bank</th>
+                </tr>
+              </thead>
+              <tbody id="lolos-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div id="lolos-pag" class="flex items-center justify-between text-xs text-slate-600"></div>
+        </div>
+      `;
+
+      let timer = null;
+      document.getElementById('lolos-q').addEventListener('input', (e) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => { lolosState.q = e.target.value.trim(); lolosState.page = 1; loadLolos(); }, 400);
+      });
+      document.getElementById('lolos-koor').addEventListener('change', (e) => { lolosState.koordinator = e.target.value; lolosState.page = 1; loadLolos(); });
+      document.getElementById('lolos-status').addEventListener('change', (e) => { lolosState.status = e.target.value; lolosState.page = 1; loadLolos(); });
+
+      renderLolosFilters();
+      renderLolosResults();
+      loadLolos();
+    }
+
+    function lolosSetStatus(s) {
+      lolosState.status = s;
+      lolosState.page = 1;
+      loadLolos();
+    }
+
+    function renderLolosFilters() {
+      const ks = document.getElementById('lolos-koor');
+      const ss = document.getElementById('lolos-status');
+      if (!ks || !ss) return;
+      const list = lolosState.koorList || [];
+      ks.innerHTML = `<option value="">Semua koordinator${list.length ? ' (' + list.length + ')' : ''}</option>` +
+        list.map(([n, c]) => `<option value="${esc(n)}" ${n === lolosState.koordinator ? 'selected' : ''}>${esc(n === '-' ? '(tanpa koordinator)' : n)} — ${c}</option>`).join('');
+      const counts = (lolosState.res && lolosState.res.status_count) || {};
+      const statuses = Object.keys(counts);
+      if (lolosState.status && !statuses.includes(lolosState.status)) statuses.push(lolosState.status);
+      ss.innerHTML = `<option value="">Semua status</option>` +
+        statuses.sort().map((s) => `<option value="${esc(s)}" ${s === lolosState.status ? 'selected' : ''}>${esc(s)} (${counts[s] || 0})</option>`).join('');
+    }
+
+    function renderLolosResults() {
+      const tb = document.getElementById('lolos-tbody');
+      const pag = document.getElementById('lolos-pag');
+      const sum = document.getElementById('lolos-summary');
+      if (!tb || !pag || !sum) return;
+      const res = lolosState.res;
+      const counts = (res && res.status_count) || {};
+      const totalAll = Object.values(counts).reduce((a, b) => a + b, 0);
+      const card = (label, value, status, cls) => `
+        <button data-status="${esc(status)}" onclick="lolosSetStatus(this.dataset.status)" class="text-left p-4 rounded-2xl border ${lolosState.status === status ? 'border-[#e11d2a] ring-2 ring-[#e11d2a]/30' : 'border-slate-200/80'} bg-white shadow-xs">
+          <p class="text-[10px] font-bold uppercase tracking-wider ${cls}">${esc(label)}</p>
+          <p class="text-2xl font-black text-slate-900">${value.toLocaleString('id-ID')}</p>
+        </button>`;
+      sum.innerHTML = res
+        ? card('Semua (sesuai saringan)', totalAll, '', 'text-slate-500') +
+          Object.keys(counts).sort().map((s) => card(s, counts[s], s, s === 'LOLOS' ? 'text-emerald-700' : s.indexOf('BELUM BERHASIL') === 0 ? 'text-amber-700' : s === 'TIDAK LOLOS' ? 'text-rose-700' : 'text-slate-500')).join('')
+        : '';
+
+      if (lolosState.loading && !res) {
+        tb.innerHTML = '<tr><td colspan="11" class="px-4 py-8 text-center text-slate-500 font-semibold">Memuat data dari server...</td></tr>';
+        pag.innerHTML = '';
+        return;
+      }
+      if (lolosState.error) {
+        tb.innerHTML = `<tr><td colspan="11" class="px-4 py-8 text-center text-rose-600 font-semibold">${esc(lolosState.error)}</td></tr>`;
+        pag.innerHTML = '';
+        return;
+      }
+      if (!res) { tb.innerHTML = ''; pag.innerHTML = ''; return; }
+      const rows = res.rows.map((r) => lolosRow(res.fields, r));
+      const start = (lolosState.page - 1) * LOLOS_PAGE_SIZE;
+      tb.innerHTML = rows.length ? rows.map((s, i) => `
+        <tr class="hover:bg-slate-50 ${lolosState.loading ? 'opacity-50' : ''}">
+          <td class="px-3 py-2.5 text-slate-500">${start + i + 1}</td>
+          <td class="px-3 py-2.5 font-mono">${esc(s.nisn || '-')}</td>
+          <td class="px-3 py-2.5 font-semibold text-slate-900 min-w-[170px]">${esc(s.nama)}</td>
+          <td class="px-3 py-2.5 min-w-[150px]">${esc(s.sekolah)}</td>
+          <td class="px-3 py-2.5">${esc([s.jenjang, s.kelas].filter(Boolean).join(' '))}</td>
+          <td class="px-3 py-2.5">${esc(s.kab)}</td>
+          <td class="px-3 py-2.5">${esc(s.koordinator)}</td>
+          <td class="px-3 py-2.5">${esc(s.kategori)}</td>
+          <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${lolosBadgeClass(s.status)}">${esc(s.status)}</span></td>
+          <td class="px-3 py-2.5">${esc(s.keterangan)}</td>
+          <td class="px-3 py-2.5">${esc(s.bank)}</td>
+        </tr>`).join('')
+        : '<tr><td colspan="11" class="px-4 py-8 text-center text-slate-500 font-semibold">Tidak ada data yang cocok.</td></tr>';
+      const pages = Math.max(1, Math.ceil(res.total / LOLOS_PAGE_SIZE));
+      pag.innerHTML = `
+        <span>${res.total.toLocaleString('id-ID')} siswa${lolosState.jumlah ? ' dari ' + lolosState.jumlah.toLocaleString('id-ID') + ' data usulan' : ''} &bull; halaman ${lolosState.page} / ${pages}${lolosState.loading ? ' &bull; memuat...' : ''}</span>
+        <span class="flex gap-2">
+          <button onclick="lolosGoPage(-1)" ${lolosState.page <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-full border border-slate-200 bg-white font-bold disabled:opacity-40">&larr; Sebelumnya</button>
+          <button onclick="lolosGoPage(1)" ${lolosState.page >= pages ? 'disabled' : ''} class="px-3 py-1.5 rounded-full border border-slate-200 bg-white font-bold disabled:opacity-40">Berikutnya &rarr;</button>
+        </span>`;
+    }
+
+    function lolosGoPage(d) {
+      lolosState.page = Math.max(1, lolosState.page + d);
+      loadLolos();
+    }
+
+    async function exportLolosExcel() {
+      showToast('Menyiapkan Excel dari server...', 'info');
+      let res;
+      try {
+        res = await lolosRequest({ offset: 0, limit: LOLOS_EXPORT_MAX });
+      } catch (err) {
+        showToast('Tidak dapat terhubung ke server.', 'error');
+        return;
+      }
+      if (res.code === 'AUTH') return handleAuthError();
+      if (!res.ok) { showToast('Gagal: ' + (res.error || '-'), 'error'); return; }
+      const head = ['NO', 'NISN', 'NAMA SISWA', 'SEKOLAH', 'JENJANG', 'KELAS', 'KAB/KOTA', 'PROVINSI', 'KOORDINATOR', 'KATEGORI', 'STATUS', 'KETERANGAN', 'BANK'];
+      const aoa = [head].concat(res.rows.map((r, i) => {
+        const s = lolosRow(res.fields, r);
+        return [String(i + 1), s.nisn, s.nama, s.sekolah, s.jenjang, s.kelas, s.kab, s.provinsi, s.koordinator, s.kategori, s.status, s.keterangan, s.bank];
+      }));
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = [6, 12, 30, 32, 8, 6, 16, 16, 22, 14, 24, 40, 10].map((w) => ({ wch: w }));
+      if (aoa.length > 1) ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: aoa.length - 1, c: head.length - 1 } }) };
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'LOLOS PIP');
+      const tag = (lolosState.koordinator || 'SEMUA').replace(/[^A-Za-z0-9 ]+/g, '').trim().replace(/\s+/g, '_') || 'SEMUA';
+      XLSX.writeFile(wb, `LOLOS_PIP_${tag}_${getWIBTimestamp().slice(0, 10)}.xlsx`);
+      if (res.total > res.rows.length) {
+        showToast(`Hanya ${res.rows.length.toLocaleString('id-ID')} dari ${res.total.toLocaleString('id-ID')} baris yang diekspor. Persempit saringan (pilih koordinator).`, 'warning', 8000);
+      } else {
+        showToast(`${res.rows.length.toLocaleString('id-ID')} baris diekspor.`, 'success');
+      }
+    }
+
     let bnbaLoading = false;
     let bnbaSaving = false;
 
