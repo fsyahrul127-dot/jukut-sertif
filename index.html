@@ -759,6 +759,7 @@
           }
           finishQueuedOp(op, res);
           saveQueue(getQueue().filter((o) => o.client_ref !== op.client_ref));
+          if (op.type === 'bnba' && currentPage === 'bnba') renderBnbaTable();
         }
       } finally {
         flushing = false;
@@ -4128,14 +4129,30 @@
 
     // =========================================================================
     // =========================================================================
-    // BNBA ORANG TUA & SISWA (diisi menyusul setelah sertifikat diambil)
+    // BNBA SISWA & ORANG TUA — 16 kolom (diisi menyusul setelah sertifikat diambil)
     // Data BNBA disimpan di tabel server yang terkunci (hanya lewat fungsi api, wajib login).
     // Di perangkat ini hanya disimpan daftar nomor yang sudah diisi (tanpa NIK).
     // =========================================================================
     const BNBA_PER_PAGE = 25;
-    const BNBA_ALAMAT = [
-      ['provinsi', 'Provinsi', true], ['kab', 'Kab/Kota', true], ['kec', 'Kecamatan', true], ['desa', 'Kel/Desa', true],
-      ['dusun', 'Blok/Dusun', false], ['rt', 'RT', false], ['rw', 'RW', false]
+    const BNBA_NA = 'TIDAK TERSEDIA';
+    // Urutan kolom = urutan format BNBA. tipe: nomor (16 angka, boleh "tidak ada"), angka (RT/RW), hp, teks
+    const BNBA_KOLOM = [
+      { k: 'nama_siswa', label: 'Nama Siswa', wajib: true },
+      { k: 'nama_sekolah', label: 'Nama Sekolah', wajib: true },
+      { k: 'nama_ayah', label: 'Nama Ayah', wajib: true },
+      { k: 'nama_ibu', label: 'Nama Ibu', wajib: true },
+      { k: 'no_kk', label: 'Nomor KK', wajib: true, tipe: 'nomor' },
+      { k: 'nik_ayah', label: 'NIK Ayah', wajib: true, tipe: 'nomor' },
+      { k: 'nik_ibu', label: 'NIK Ibu', wajib: true, tipe: 'nomor' },
+      { k: 'nik_siswa', label: 'NIK Siswa', wajib: true, tipe: 'nomor' },
+      { k: 'kab', label: 'Kabupaten/Kota', wajib: true, list: 'bnba-kab-list' },
+      { k: 'kec', label: 'Kecamatan', wajib: true },
+      { k: 'desa', label: 'Kelurahan/Desa', wajib: true },
+      { k: 'rt', label: 'RT', tipe: 'angka' },
+      { k: 'rw', label: 'RW', tipe: 'angka' },
+      { k: 'dusun', label: 'Dusun/Blok' },
+      { k: 'wa', label: 'No WA Orang Tua', wajib: true, tipe: 'hp' },
+      { k: 'koordinator', label: 'Koordinator', list: 'bnba-koor-list', ket: 'kosongkan bila tidak tahu' }
     ];
     let bnbaPage = 1;
     let bnbaFilter = { q: '', sekolah: '', status: 'BELUM', milik: '' };
@@ -4407,7 +4424,7 @@
         <div class="space-y-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h1 class="text-2xl font-black text-slate-900 tracking-tight">Input <span class="text-[#e11d2a]">BNBA</span> Orang Tua &amp; Siswa</h1>
+              <h1 class="text-2xl font-black text-slate-900 tracking-tight">Input <span class="text-[#e11d2a]">BNBA</span> Siswa &amp; Orang Tua</h1>
               <p class="text-sm text-slate-500">Untuk sertifikat yang <strong>sudah diambil</strong>. Data disimpan di server yang terkunci (tidak bisa dibuka tanpa login).</p>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -4435,6 +4452,7 @@
             </select>
             <select id="bnba-status" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
               <option value="BELUM" ${bnbaFilter.status === 'BELUM' ? 'selected' : ''}>BNBA belum diisi</option>
+              <option value="LENGKAPI" ${bnbaFilter.status === 'LENGKAPI' ? 'selected' : ''}>Perlu dilengkapi (KK / data ayah-ibu)</option>
               <option value="SUDAH" ${bnbaFilter.status === 'SUDAH' ? 'selected' : ''}>BNBA sudah diisi</option>
               <option value="" ${bnbaFilter.status === '' ? 'selected' : ''}>Semua</option>
             </select>
@@ -4484,6 +4502,14 @@
       if (currentPage === 'bnba') renderBnbaTable();
     }
 
+    function bnbaSaringLengkapi() {
+      bnbaFilter.status = 'LENGKAPI';
+      bnbaPage = 1;
+      const el = document.getElementById('bnba-status');
+      if (el) el.value = 'LENGKAPI';
+      renderBnbaTable();
+    }
+
     function renderBnbaTable() {
       const tbody = document.getElementById('bnba-tbody');
       if (!tbody) return;
@@ -4504,13 +4530,14 @@
         scope = scope.filter((s) => { const t = pickupBy.get(s.id); return t && String(t.nama_petugas || '').replace(/\s+/g, ' ').trim().toUpperCase() === myName; });
       }
       const filled = scope.filter((s) => done.has(String(s.nomor_sertifikat).trim())).length;
+      const kurang = scope.filter((s) => { const d = done.get(String(s.nomor_sertifikat).trim()); return d && d.lengkap === false; }).length;
       const summary = document.getElementById('bnba-summary');
       if (summary) {
         const pct = scope.length ? Math.round((filled / scope.length) * 100) : 0;
         const ket = [bnbaFilter.milik === 'SAYA' ? 'oleh saya' : '', bnbaFilter.sekolah ? 'sekolah ini' : ''].filter(Boolean).join(', ');
         summary.innerHTML = `
           <div class="p-4 bg-white rounded-2xl border border-slate-200/80"><span class="block text-[10px] font-bold uppercase text-slate-400">Sertifikat diambil${ket ? ' (' + ket + ')' : ''}</span><strong class="text-2xl font-black text-slate-900">${scope.length}</strong></div>
-          <div class="p-4 bg-emerald-50 rounded-2xl border border-emerald-200"><span class="block text-[10px] font-bold uppercase text-emerald-700">BNBA sudah diisi</span><strong class="text-2xl font-black text-emerald-800">${filled}</strong> <span class="text-xs text-emerald-700">(${pct}%)</span></div>
+          <div class="p-4 bg-emerald-50 rounded-2xl border border-emerald-200"><span class="block text-[10px] font-bold uppercase text-emerald-700">BNBA sudah diisi</span><strong class="text-2xl font-black text-emerald-800">${filled}</strong> <span class="text-xs text-emerald-700">(${pct}%)</span>${kurang ? `<button onclick="bnbaSaringLengkapi()" class="block mt-1 text-[11px] font-bold text-amber-700 underline">${kurang} perlu dilengkapi</button>` : ''}</div>
           <div class="p-4 bg-rose-50 rounded-2xl border border-rose-200"><span class="block text-[10px] font-bold uppercase text-rose-700">BNBA belum diisi</span><strong class="text-2xl font-black text-rose-800">${scope.length - filled}</strong></div>
         `;
       }
@@ -4520,6 +4547,7 @@
         const isDone = done.has(String(s.nomor_sertifikat).trim());
         if (bnbaFilter.status === 'BELUM' && isDone) return false;
         if (bnbaFilter.status === 'SUDAH' && !isDone) return false;
+        if (bnbaFilter.status === 'LENGKAPI' && !(isDone && done.get(String(s.nomor_sertifikat).trim()).lengkap === false)) return false;
         if (!q) return true;
         return String(s.nomor_sertifikat).toLowerCase().includes(q) || String(s.nama_siswa).toLowerCase().includes(q) ||
           String(s.nisn).toLowerCase().includes(q) || String(s.nama_sekolah).toLowerCase().includes(q);
@@ -4540,7 +4568,9 @@
             ? '<span class="px-2.5 py-1 rounded-full font-bold text-[10px] bg-rose-100 text-rose-800 border border-rose-200">BELUM DIISI</span>'
             : d.pending
               ? '<span class="px-2.5 py-1 rounded-full font-bold text-[10px] bg-amber-100 text-amber-800 border border-amber-200">TERTUNDA</span>'
-              : `<span class="px-2.5 py-1 rounded-full font-bold text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-200">SUDAH DIISI</span><span class="block text-[10px] text-slate-400 mt-1">${esc(d.oleh)} · ${esc(String(d.waktu || '').slice(0, 16))}</span>`;
+              : `${d.lengkap === false
+                  ? '<span class="px-2.5 py-1 rounded-full font-bold text-[10px] bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap">PERLU DILENGKAPI</span>'
+                  : '<span class="px-2.5 py-1 rounded-full font-bold text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-200">SUDAH DIISI</span>'}<span class="block text-[10px] text-slate-400 mt-1">${esc(d.oleh)} · ${esc(String(d.waktu || '').slice(0, 16))}</span>`;
           return `
             <tr class="hover:bg-red-50/40 even:bg-slate-50/50">
               <td class="px-4 py-3 text-slate-500">${start + i + 1}</td>
@@ -4550,7 +4580,7 @@
               <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${t ? esc(String(t.tanggal_pengambilan).slice(0, 10)) : '-'}</td>
               <td class="px-4 py-3">${badge}</td>
               <td class="px-4 py-3 text-center">
-                <button onclick="openBnbaForm(${Number(s.id)})" class="px-3 py-1 ${d ? 'bg-slate-200 hover:bg-slate-300 text-slate-800' : 'bg-[#e11d2a] hover:bg-red-700 text-white'} rounded-full text-xs font-bold">${d ? 'Lihat / Ubah' : 'Isi BNBA'}</button>
+                <button onclick="openBnbaForm(${Number(s.id)})" class="px-3 py-1 ${!d ? 'bg-[#e11d2a] hover:bg-red-700 text-white' : d.lengkap === false ? 'bg-amber-500 hover:bg-amber-600 text-white' : 'bg-slate-200 hover:bg-slate-300 text-slate-800'} rounded-full text-xs font-bold">${!d ? 'Isi BNBA' : d.lengkap === false ? 'Lengkapi' : 'Lihat / Ubah'}</button>
               </td>
             </tr>`;
         }).join('');
@@ -4569,51 +4599,45 @@
     }
 
     // ---------- Formulir ----------
-    function bnbaPersonFields(prefix, isOrtu) {
-      const inp = 'w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none uppercase';
-      const lab = 'block text-[11px] font-bold text-slate-600 mb-1';
+    function bnbaField(c) {
+      const inp = 'w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none uppercase disabled:opacity-50';
+      const attr = c.tipe === 'nomor' ? 'inputmode="numeric" maxlength="24" oninput="bnbaHitung(this)"'
+        : c.tipe === 'angka' ? 'inputmode="numeric" maxlength="3"'
+        : c.tipe === 'hp' ? 'inputmode="tel" placeholder="08xxxxxxxxxx"' : '';
       return `
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          ${isOrtu ? `
-          <div>
-            <label class="${lab}">Hubungan dengan siswa *</label>
-            <select id="${prefix}-hubungan" class="${inp}">
-              <option value="IBU">IBU</option><option value="AYAH">AYAH</option><option value="WALI">WALI</option><option value="LAINNYA">LAINNYA</option>
-            </select>
-          </div>` : ''}
-          <div class="${isOrtu ? '' : 'sm:col-span-2'}">
-            <label class="${lab}">Nama lengkap *</label>
-            <input id="${prefix}-nama" type="text" class="${inp}" />
+        <div>
+          <div class="flex items-end justify-between gap-2 mb-1">
+            <label for="bnba-f-${c.k}" class="block text-[11px] font-bold text-slate-600 uppercase">${c.label}${c.wajib ? ' <span class="text-[#e11d2a]">*</span>' : ''}${c.ket ? ` <span class="normal-case font-normal text-slate-400">(${c.ket})</span>` : ''}</label>
+            ${c.tipe === 'nomor' ? `<span id="bnba-n-${c.k}" class="text-[10px] font-mono text-slate-400">0/16</span>` : ''}
           </div>
-          <div class="sm:col-span-2">
-            <label class="${lab}">NIK (16 angka) *</label>
-            <div class="flex items-center gap-3">
-              <input id="${prefix}-nik" type="text" inputmode="numeric" maxlength="20" class="${inp} font-mono" />
-              <label class="flex items-center gap-1.5 text-[11px] text-slate-600 whitespace-nowrap"><input id="${prefix}-nik-na" type="checkbox" onchange="document.getElementById('${prefix}-nik').disabled = this.checked" /> NIK tidak tersedia</label>
-            </div>
-          </div>
-          ${isOrtu ? '' : `
-          <div class="sm:col-span-2">
-            <label class="flex items-center gap-2 text-xs font-bold text-slate-700"><input id="siswa-sama" type="checkbox" checked onchange="bnbaToggleSama()" /> Alamat siswa sama dengan alamat orang tua</label>
-          </div>`}
-          ${BNBA_ALAMAT.map(([k, label, req]) => `
-          <div class="${prefix}-alamat ${k === 'rt' || k === 'rw' ? '' : ''}">
-            <label class="${lab}">${label}${req ? ' *' : ''}</label>
-            <input id="${prefix}-${k}" type="text" ${k === 'rt' || k === 'rw' ? 'inputmode="numeric" maxlength="3"' : ''} ${k === 'kab' ? 'list="bnba-kab-list"' : ''} class="${inp}" />
-          </div>`).join('')}
-          <div>
-            <label class="${lab}">No HP/WA${isOrtu ? ' *' : ' (opsional)'}</label>
-            <input id="${prefix}-hp" type="text" inputmode="tel" placeholder="08xxxxxxxxxx" class="${inp} font-mono" />
-          </div>
+          <input id="bnba-f-${c.k}" type="text" ${attr} ${c.list ? `list="${c.list}"` : ''} class="${inp} ${c.tipe ? 'font-mono' : ''}" />
+          ${c.tipe === 'nomor' ? `<label class="inline-flex items-center gap-1.5 mt-1 text-[11px] text-slate-500"><input id="bnba-na-${c.k}" type="checkbox" onchange="bnbaToggleNa('${c.k}')" /> tidak ada</label>` : ''}
         </div>`;
     }
 
-    function bnbaToggleSama() {
-      const sama = document.getElementById('siswa-sama').checked;
-      BNBA_ALAMAT.forEach(([k]) => {
-        const el = document.getElementById('siswa-' + k);
-        if (el) { el.disabled = sama; el.classList.toggle('opacity-50', sama); }
-      });
+    function bnbaFormFields() {
+      const f = (k) => bnbaField(BNBA_KOLOM.find((c) => c.k === k));
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+          ${['nama_siswa', 'nama_sekolah', 'nama_ayah', 'nama_ibu', 'no_kk', 'nik_ayah', 'nik_ibu', 'nik_siswa', 'kab', 'kec', 'desa'].map(f).join('')}
+          <div class="grid grid-cols-2 gap-3">${f('rt')}${f('rw')}</div>
+          ${['dusun', 'wa'].map(f).join('')}
+          <div class="sm:col-span-2">${f('koordinator')}</div>
+        </div>`;
+    }
+
+    function bnbaHitung(el) {
+      const n = el.value.replace(/\D/g, '').length;
+      const out = document.getElementById(el.id.replace('bnba-f-', 'bnba-n-'));
+      if (!out) return;
+      out.textContent = el.disabled ? '' : n + '/16';
+      out.className = 'text-[10px] font-mono ' + (n === 16 ? 'text-emerald-600 font-bold' : n > 16 ? 'text-rose-600 font-bold' : 'text-slate-400');
+    }
+
+    function bnbaToggleNa(k) {
+      const el = document.getElementById('bnba-f-' + k);
+      el.disabled = document.getElementById('bnba-na-' + k).checked;
+      bnbaHitung(el);
     }
 
     function closeBnbaForm() {
@@ -4621,39 +4645,65 @@
       if (m) m.remove();
     }
 
-    function bnbaFill(prefix, data, isOrtu) {
-      if (!data) return;
-      const set = (k, v) => { const el = document.getElementById(prefix + '-' + k); if (el && v !== undefined && v !== null) el.value = v; };
-      if (isOrtu) set('hubungan', data.hubungan || 'IBU');
-      set('nama', data.nama);
-      set('nik', data.nik);
-      const na = document.getElementById(prefix + '-nik-na');
-      if (na) { na.checked = !!data.nik_tidak_ada; document.getElementById(prefix + '-nik').disabled = na.checked; }
-      BNBA_ALAMAT.forEach(([k]) => set(k, data[k]));
-      set('hp', data.hp);
+    // Antrean yang dibuat halaman versi lama (ortu + siswa) -> kolom baru
+    function bnbaDariLama(req) {
+      if (req.isi) return req.isi;
+      const o = req.ortu || {};
+      const s = req.siswa || {};
+      const ot = o.hubungan === 'AYAH' ? 'ayah' : o.hubungan === 'IBU' ? 'ibu' : '';
+      const isi = { nama_siswa: s.nama, nik_siswa: s.nik_tidak_ada ? BNBA_NA : s.nik, kab: s.kab, kec: s.kec, desa: s.desa, rt: s.rt, rw: s.rw, dusun: s.dusun, wa: o.hp };
+      if (ot) { isi['nama_' + ot] = o.nama; isi['nik_' + ot] = o.nik_tidak_ada ? BNBA_NA : o.nik; }
+      return isi;
     }
 
-    function bnbaRead(prefix, isOrtu) {
-      const val = (k) => { const el = document.getElementById(prefix + '-' + k); return el ? el.value.trim() : ''; };
+    // semua=false: kolom yang kosong tidak menimpa isian awal
+    function bnbaFill(isi, semua) {
+      BNBA_KOLOM.forEach((c) => {
+        const v = isi[c.k] === undefined || isi[c.k] === null ? '' : String(isi[c.k]);
+        if (!v && !semua) return;
+        const el = document.getElementById('bnba-f-' + c.k);
+        if (!el) return;
+        if (c.tipe === 'nomor') {
+          const na = v === BNBA_NA;
+          document.getElementById('bnba-na-' + c.k).checked = na;
+          el.value = na ? '' : v;
+          bnbaToggleNa(c.k);
+        } else el.value = v;
+      });
+    }
+
+    function bnbaRead() {
       const o = {};
-      if (isOrtu) o.hubungan = val('hubungan');
-      o.nama = val('nama').toUpperCase();
-      o.nik_tidak_ada = document.getElementById(prefix + '-nik-na').checked;
-      o.nik = o.nik_tidak_ada ? '' : val('nik').replace(/\D/g, '');
-      BNBA_ALAMAT.forEach(([k]) => { o[k] = val(k).toUpperCase(); });
-      o.hp = val('hp');
+      BNBA_KOLOM.forEach((c) => {
+        const v = document.getElementById('bnba-f-' + c.k).value.replace(/\s+/g, ' ').trim();
+        if (c.tipe === 'nomor') o[c.k] = document.getElementById('bnba-na-' + c.k).checked ? BNBA_NA : v.replace(/\D/g, '');
+        else if (c.tipe === 'angka') o[c.k] = v.replace(/\D/g, '');
+        else if (c.tipe === 'hp') {
+          let hp = v.replace(/\D/g, '');
+          if (hp.startsWith('62')) hp = '0' + hp.slice(2); else if (hp.startsWith('8')) hp = '0' + hp;
+          o[c.k] = hp;
+        } else o[c.k] = v.toUpperCase();
+      });
       return o;
     }
 
-    function bnbaValidate(o, label, isOrtu) {
-      if (!o.nama) return `${label}: nama wajib diisi.`;
-      if (!o.nik_tidak_ada && o.nik.length !== 16) return `${label}: NIK harus 16 angka (sekarang ${o.nik.length}), atau centang "NIK tidak tersedia".`;
-      for (const [k, name, req] of BNBA_ALAMAT) if (req && !o[k]) return `${label}: ${name} wajib diisi.`;
-      let hp = o.hp.replace(/\D/g, '');
-      if (hp.startsWith('62')) hp = '0' + hp.slice(2); else if (hp.startsWith('8')) hp = '0' + hp;
-      if (isOrtu && !hp) return `${label}: No HP/WA wajib diisi.`;
-      if (hp && !/^0\d{8,13}$/.test(hp)) return `${label}: No HP/WA tidak valid (contoh 081234567890).`;
-      return '';
+    // Hasil: null bila benar, atau [kolom, pesan]
+    function bnbaValidate(o) {
+      if (!o.nama_ayah && !o.nama_ibu) return ['nama_ayah', 'Isi minimal salah satu: Nama Ayah atau Nama Ibu.'];
+      for (const c of BNBA_KOLOM) {
+        const v = o[c.k];
+        if (c.tipe === 'nomor') {
+          if (v !== BNBA_NA && v.length !== 16) return [c.k, `${c.label} harus 16 angka (sekarang ${v.length}), atau centang "tidak ada".`];
+        } else if (c.k === 'nama_ayah' || c.k === 'nama_ibu') {
+          if (!v && o[c.k.replace('nama', 'nik')] !== BNBA_NA) return [c.k, `${c.label} wajib diisi. Bila datanya memang tidak ada, centang "tidak ada" di bawah NIK ${c.label.slice(5)}.`];
+        } else if (c.wajib && !v) return [c.k, `${c.label} wajib diisi.`];
+        if (c.tipe === 'hp' && !/^0\d{8,13}$/.test(v)) return [c.k, `${c.label} tidak valid (contoh 081234567890).`];
+      }
+      const nomor = BNBA_KOLOM.filter((c) => c.tipe === 'nomor' && o[c.k] !== BNBA_NA);
+      for (let i = 0; i < nomor.length; i++) for (let j = 0; j < i; j++) {
+        if (o[nomor[i].k] === o[nomor[j].k]) return [nomor[i].k, `${nomor[i].label} sama dengan ${nomor[j].label}. Periksa lagi di KK.`];
+      }
+      return null;
     }
 
     async function openBnbaForm(studentId) {
@@ -4677,14 +4727,9 @@
           <form id="bnba-form" class="p-5 sm:p-6 space-y-5" autocomplete="off">
             <div id="bnba-form-msg" class="hidden"></div>
             <datalist id="bnba-kab-list"><option value="KAB. CIREBON"></option><option value="KOTA CIREBON"></option><option value="KAB. INDRAMAYU"></option></datalist>
-            <fieldset class="space-y-3">
-              <legend class="text-sm font-black text-slate-900 mb-2">A. Orang Tua / Wali</legend>
-              ${bnbaPersonFields('ortu', true)}
-            </fieldset>
-            <fieldset class="space-y-3 pt-4 border-t border-slate-100">
-              <legend class="text-sm font-black text-slate-900 mb-2">B. Siswa</legend>
-              ${bnbaPersonFields('siswa', false)}
-            </fieldset>
+            <datalist id="bnba-koor-list">${[...new Set(getDB(DB_KEYS.STUDENTS).map((s) => s.koordinator).filter((k) => k && k !== '-'))].sort().map((k) => `<option value="${esc(k)}"></option>`).join('')}</datalist>
+            <p class="text-xs text-slate-500">Isi sesuai <strong>Kartu Keluarga (KK)</strong>. Tanda <span class="text-[#e11d2a] font-bold">*</span> wajib diisi.</p>
+            ${bnbaFormFields()}
             <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-100">
               <button type="button" onclick="closeBnbaForm()" class="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-full text-sm font-bold">Batal</button>
               <button type="submit" id="bnba-save-btn" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full text-sm font-bold">SIMPAN BNBA</button>
@@ -4701,20 +4746,19 @@
         box.textContent = text;
       };
 
-      // Isian awal: wilayah terakhir yang dipakai + nama siswa dari data sertifikat
+      // Isian awal: data sertifikat + wilayah terakhir yang dipakai
       let wil = {};
       try { wil = JSON.parse(localStorage.getItem(DB_KEYS.BNBA_WILAYAH) || '{}') || {}; } catch (e) { wil = {}; }
-      bnbaFill('ortu', { hubungan: 'IBU', provinsi: wil.provinsi || 'JAWA BARAT', kab: wil.kab || '', kec: wil.kec || '', desa: wil.desa || '' }, true);
-      bnbaFill('siswa', { nama: st.nama_siswa }, false);
-      bnbaToggleSama();
+      const ada = (v) => (v && v !== '-' ? v : '');
+      bnbaFill({
+        nama_siswa: ada(st.nama_siswa), nama_sekolah: ada(st.nama_sekolah), nama_ibu: ada(st.nama_ibu), koordinator: ada(st.koordinator),
+        kab: wil.kab, kec: wil.kec, desa: wil.desa
+      }, true);
 
       // Data yang sudah ada: dari antrean (belum terkirim) atau dari server
       const pendingOp = getDB(DB_KEYS.QUEUE).find((op) => op.type === 'bnba' && op.nomor_sertifikat === cert);
       if (pendingOp) {
-        bnbaFill('ortu', pendingOp.req.ortu, true);
-        bnbaFill('siswa', pendingOp.req.siswa, false);
-        document.getElementById('siswa-sama').checked = false;
-        bnbaToggleSama();
+        bnbaFill(bnbaDariLama(pendingOp.req), !!pendingOp.req.isi);
         msg('warning', 'BNBA ini masih menunggu terkirim ke server. Perubahan akan menggantikan isian yang tertunda.');
       } else if (getBnbaDone().has(cert)) {
         msg('warning', 'Memuat BNBA yang sudah tersimpan...');
@@ -4722,12 +4766,12 @@
         try {
           const res = await apiPost({ action: 'bnba_get', token: user.token, nomor_sertifikat: cert });
           if (res.code === 'AUTH') { closeBnbaForm(); handleAuthError(); return; }
-          if (res.ok && res.data) {
-            bnbaFill('ortu', res.data.ortu, true);
-            bnbaFill('siswa', res.data.siswa, false);
-            document.getElementById('siswa-sama').checked = false;
-            bnbaToggleSama();
-            msg('warning', `Sudah diisi oleh ${res.data.diinput_oleh || '-'} (${res.data.waktu_input || '-'})${res.data.diubah_oleh ? `, terakhir diubah ${res.data.diubah_oleh} (${res.data.waktu_ubah})` : ''}. Simpan untuk memperbarui.`);
+          if (!document.getElementById('bnba-form')) return;   // formulir sudah ditutup
+          if (res.ok && res.data && res.data.isi) {
+            const d = res.data;
+            bnbaFill(d.isi, d.lengkap);
+            const kurang = BNBA_KOLOM.filter((c) => c.tipe === 'nomor' && !d.isi[c.k]).map((c) => c.label);
+            msg('warning', `Sudah diisi oleh ${d.diinput_oleh || '-'} (${d.waktu_input || '-'})${d.diubah_oleh ? `, terakhir diubah ${d.diubah_oleh} (${d.waktu_ubah})` : ''}. ${kurang.length ? 'PERLU DILENGKAPI: ' + kurang.join(', ') + '.' : 'Simpan untuk memperbarui.'}`);
           } else {
             document.getElementById('bnba-form-msg').className = 'hidden';
           }
@@ -4739,20 +4783,23 @@
       document.getElementById('bnba-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         if (bnbaSaving) return;
-        const ortu = bnbaRead('ortu', true);
-        const sama = document.getElementById('siswa-sama').checked;
-        const siswa = bnbaRead('siswa', false);
-        if (sama) BNBA_ALAMAT.forEach(([k]) => { siswa[k] = ortu[k]; });
-        const err = bnbaValidate(ortu, 'Orang tua', true) || bnbaValidate(siswa, 'Siswa', false);
-        if (err) { msg('error', err); return; }
+        const isi = bnbaRead();
+        const err = bnbaValidate(isi);
+        if (err) {
+          msg('error', err[1]);
+          const el = document.getElementById('bnba-f-' + err[0]);
+          if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); }
+          showToast(err[1], 'error');
+          return;
+        }
 
         try {
-          localStorage.setItem(DB_KEYS.BNBA_WILAYAH, JSON.stringify({ provinsi: ortu.provinsi, kab: ortu.kab, kec: ortu.kec, desa: ortu.desa }));
+          localStorage.setItem(DB_KEYS.BNBA_WILAYAH, JSON.stringify({ kab: isi.kab, kec: isi.kec, desa: isi.desa }));
         } catch (e2) { /* abaikan */ }
 
         const user = getCurrentUser();
         if (!user || !user.token) { closeBnbaForm(); handleAuthError(); return; }
-        const req = { action: 'bnba_save', client_ref: newClientRef(), nomor_sertifikat: cert, nomor_transaksi: pickup ? pickup.nomor_transaksi : '', ortu, siswa };
+        const req = { action: 'bnba_save', client_ref: newClientRef(), nomor_sertifikat: cert, nomor_transaksi: pickup ? pickup.nomor_transaksi : '', isi };
         const btn = document.getElementById('bnba-save-btn');
         btn.disabled = true;
         btn.textContent = 'MENYIMPAN...';
@@ -4778,6 +4825,7 @@
         if (res.code === 'AUTH') { closeBnbaForm(); handleAuthError(); return; }
         if (!res.ok) {
           msg('error', res.error || 'Gagal menyimpan.');
+          document.getElementById('bnba-form-msg').scrollIntoView({ block: 'center' });
           btn.disabled = false;
           btn.textContent = 'SIMPAN BNBA';
           return;
