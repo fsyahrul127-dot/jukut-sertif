@@ -2,8 +2,14 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>JS: JUKUT SERTIF | Sistem Informasi Pengambilan Sertifikat PIP</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="JUKUT SERTIF — Sistem Informasi Pengambilan Sertifikat PIP" />
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta property="og:title" content="JS: JUKUT SERTIF" />
+  <meta property="og:image" content="logo-js.png" />
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -60,6 +66,61 @@
       background: #94a3b8;
     }
 
+    /* ---------- Gerak (motion) ---------- */
+    @keyframes js-fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    @keyframes js-fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes js-pop { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
+    @keyframes js-sheet { from { transform: translateY(100%); } to { transform: none; } }
+    @keyframes js-toast { from { opacity: 0; transform: translateY(-12px) scale(.97); } to { opacity: 1; transform: none; } }
+    @keyframes js-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    @keyframes js-spin { to { transform: rotate(360deg); } }
+    @keyframes js-pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, .45); } 100% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); } }
+
+    .js-page-enter > * { animation: js-fade-up .38s cubic-bezier(.2, .8, .2, 1) both; }
+    .js-page-enter > * > * { animation: js-fade-up .42s cubic-bezier(.2, .8, .2, 1) both; }
+    .js-page-enter > * > *:nth-child(2) { animation-delay: .04s; }
+    .js-page-enter > * > *:nth-child(3) { animation-delay: .08s; }
+    .js-page-enter > * > *:nth-child(4) { animation-delay: .12s; }
+    .js-page-enter > * > *:nth-child(5) { animation-delay: .16s; }
+    .js-page-enter > * > *:nth-child(n+6) { animation-delay: .2s; }
+    .js-reveal { animation: js-fade-up .6s cubic-bezier(.2, .8, .2, 1) both; }
+    .js-reveal-2 { animation-delay: .1s; } .js-reveal-3 { animation-delay: .2s; } .js-reveal-4 { animation-delay: .3s; }
+    .js-float { animation: js-float 5s ease-in-out infinite; }
+    .js-live-dot { animation: js-pulse-ring 1.6s ease-out infinite; }
+    .js-spin { animation: js-spin .8s linear infinite; }
+    #page-container button, #landing-view button, .js-dialog button { transition: transform .12s ease, background-color .15s ease, color .15s ease, box-shadow .15s ease; }
+    #page-container button:active:not(:disabled), #landing-view button:active, .js-dialog button:active:not(:disabled), #mobile-tabbar button:active { transform: scale(.96); }
+    #page-container tbody tr { transition: background-color .15s ease; }
+
+    /* Dialog / pop-up di tengah layar (di HP: muncul dari bawah sebagai lembar penuh) */
+    .js-dialog-backdrop { animation: js-fade-in .18s ease both; }
+    .js-dialog { animation: js-pop .26s cubic-bezier(.2, .9, .25, 1.1) both; }
+    .js-modal-panel { animation: js-pop .26s cubic-bezier(.2, .9, .25, 1.1) both; }
+    @media (max-width: 639px) {
+      .js-dialog-backdrop { padding: .75rem !important; }
+      .js-dialog { max-height: 86vh; border-radius: 1.5rem !important; }
+    }
+
+    /* Sidebar & overlay */
+    #mobile-overlay { transition: opacity .2s ease; }
+    #sidebar { transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+
+    /* Tampilan HP: lebih rapat & rapi */
+    @media (max-width: 767px) {
+      #page-container h1 { font-size: 1.3rem; line-height: 1.75rem; }
+      #page-container table th, #page-container table td { padding-left: .65rem !important; padding-right: .65rem !important; }
+      #page-container table td { padding-top: .55rem !important; padding-bottom: .55rem !important; }
+      #app-view main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+      #toast-container { left: .75rem; right: .75rem; top: calc(4.25rem + env(safe-area-inset-top)); bottom: auto; max-width: none; width: auto; }
+    }
+    #mobile-tabbar { padding-bottom: env(safe-area-inset-bottom); }
+    .js-scroll-x { -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+    .js-toast { animation: js-toast .28s cubic-bezier(.2, .9, .25, 1.1) both; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+
     /* Pengaturan Cetak A4 */
     @media print {
       @page {
@@ -102,10 +163,7 @@
     <header class="w-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-5 flex items-center justify-between relative z-20">
       <!-- Brand Logo -->
       <a href="#" onclick="showLandingPage(); return false;" class="flex items-center gap-3 group">
-        <div class="w-11 h-11 bg-slate-900 rounded-2xl flex items-center justify-center text-white font-black text-lg tracking-tighter shadow-sm relative overflow-hidden">
-          <span>JS</span>
-          <span class="absolute bottom-0 inset-x-0 h-1.5 bg-[#e11d2a]"></span>
-        </div>
+        <img src="logo-js-icon.png" alt="Logo JS" width="48" height="48" class="w-11 h-11 sm:w-12 sm:h-12 object-contain bg-white rounded-2xl shadow-sm border border-slate-200/80 p-1 transition group-hover:scale-105" />
         <div>
           <div class="font-extrabold text-base text-slate-900 leading-none tracking-tight">JUKUT SERTIF</div>
           <div class="text-[11px] text-slate-500 font-medium mt-1">Layanan Sertifikat PIP</div>
@@ -138,46 +196,49 @@
     <div class="w-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 flex-1 grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-6 pt-4 pb-10 lg:py-0 relative z-10">
       <!-- Kolom Kiri: Tipografi Utama, Tombol Aksi & Info Layanan -->
       <div class="lg:col-span-6 flex flex-col justify-center space-y-6 text-left lg:pr-4">
-        <div class="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-white border border-slate-200/90 shadow-2xs">
+        <div class="js-reveal inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-white border border-slate-200/90 shadow-2xs">
           <span class="w-2 h-2 rounded-full bg-[#e11d2a] animate-pulse"></span>
           <span class="text-[11px] font-extrabold uppercase tracking-[0.18em] text-slate-600">
             SISTEM INFORMASI LAYANAN PIP
           </span>
         </div>
 
-        <div class="space-y-1.5">
-          <h1 class="text-5xl sm:text-6xl xl:text-[4.25rem] font-black tracking-tight text-slate-900 leading-[1.03]">
-            JUKUT <span class="text-[#e11d2a]">SERTIF</span>
-          </h1>
-          <h2 class="text-2xl sm:text-3xl xl:text-[2.35rem] font-semibold text-slate-700 tracking-tight leading-snug">
-            Admin Layanan Sertifikat PIP
-          </h2>
+        <div class="js-reveal js-reveal-2 flex items-center gap-4 sm:gap-5">
+          <img src="logo-js-icon.png" alt="Logo JS" width="256" height="256" class="w-[4.5rem] h-[4.5rem] sm:w-24 sm:h-24 xl:w-28 xl:h-28 shrink-0 object-contain bg-white rounded-3xl sm:rounded-[1.75rem] border border-slate-200/80 shadow-lg shadow-slate-300/50 p-2 select-none" />
+          <div class="space-y-1.5 min-w-0">
+            <h1 class="text-[2.05rem] min-[400px]:text-[2.3rem] sm:text-6xl xl:text-[4.25rem] font-black tracking-tight text-slate-900 leading-[1.03] whitespace-nowrap">
+              JUKUT <span class="text-[#e11d2a]">SERTIF</span>
+            </h1>
+            <h2 class="text-lg sm:text-2xl xl:text-[2rem] font-semibold text-slate-700 tracking-tight leading-snug">
+              Admin Layanan Sertifikat PIP
+            </h2>
+          </div>
         </div>
 
-        <p class="text-slate-600 text-base sm:text-[17px] leading-relaxed max-w-xl">
+        <p class="js-reveal js-reveal-3 text-slate-600 text-[15px] sm:text-[17px] leading-relaxed max-w-xl">
           Platform pengelolaan, pencatatan, pemantauan, dan pelaporan pengambilan sertifikat Program Indonesia Pintar (PIP) secara cepat, akurat, individual maupun kolektif.
         </p>
 
         <!-- Tombol CTA Utama -->
-        <div class="flex flex-wrap items-center gap-4 pt-1">
-          <button onclick="goToLoginOrApp('dashboard')" class="inline-flex items-center gap-3 px-8 py-4 bg-[#e11d2a] hover:bg-red-700 text-white font-bold text-sm sm:text-base rounded-full shadow-xl shadow-red-600/30 transition transform hover:-translate-y-0.5">
+        <div class="js-reveal js-reveal-3 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-3 sm:gap-4 pt-1">
+          <button onclick="goToLoginOrApp('dashboard')" class="col-span-2 inline-flex items-center justify-center gap-3 px-8 sm:px-7 py-4 bg-[#e11d2a] hover:bg-red-700 text-white font-bold text-sm sm:text-base rounded-full shadow-xl shadow-red-600/30 transition transform hover:-translate-y-0.5">
             <span>Buka Aplikasi</span>
             <i data-lucide="arrow-right" class="w-5 h-5"></i>
           </button>
 
-          <button onclick="openPublicSearchModal()" class="inline-flex items-center gap-3 px-8 py-4 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm sm:text-base rounded-full border border-slate-200 shadow-sm transition">
-            <span>Cek Sertifikat</span>
+          <button onclick="openPublicSearchModal()" class="inline-flex items-center justify-center gap-2 sm:gap-2.5 px-4 sm:px-6 py-3.5 sm:py-4 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm sm:text-base rounded-full border border-slate-200 shadow-sm transition">
             <i data-lucide="search" class="w-5 h-5 text-[#e11d2a]"></i>
+            <span>Cek Sertifikat</span>
           </button>
 
-          <button onclick="openLolosModal()" class="inline-flex items-center gap-3 px-8 py-4 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm sm:text-base rounded-full border border-slate-200 shadow-sm transition">
-            <span>Cek Lolos PIP</span>
+          <button onclick="openLolosModal()" class="inline-flex items-center justify-center gap-2 sm:gap-2.5 px-4 sm:px-6 py-3.5 sm:py-4 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm sm:text-base rounded-full border border-slate-200 shadow-sm transition">
             <i data-lucide="badge-check" class="w-5 h-5 text-[#e11d2a]"></i>
+            <span>Cek Lolos PIP</span>
           </button>
         </div>
 
         <!-- Strip Keunggulan Singkat agar Tinggi Visual Kiri & Kanan Sepadan -->
-        <div class="pt-4 border-t border-slate-200/80 grid grid-cols-3 gap-4 max-w-lg">
+        <div class="js-reveal js-reveal-4 pt-4 border-t border-slate-200/80 grid grid-cols-3 gap-4 max-w-lg">
           <div>
             <p class="text-xs font-extrabold text-slate-900">Real-Time Sync</p>
             <p class="text-[11px] text-slate-500 mt-0.5">Server aman &amp; cepat</p>
@@ -194,7 +255,11 @@
       </div>
 
       <!-- Kolom Kanan: Panel Geometris Merah + Foto Petugas Proporsional + Teks Miring -->
-      <div class="lg:col-span-6 relative flex items-end justify-center min-h-[440px] sm:min-h-[540px] lg:h-[calc(100vh-88px)] self-end">
+      <div class="js-reveal js-reveal-2 lg:col-span-6 relative flex items-end justify-center h-[430px] sm:h-[540px] lg:h-[calc(100vh-88px)] self-end">
+        <!-- Kartu Logo Lengkap (melayang) -->
+        <div class="js-float absolute left-0 sm:left-4 lg:left-2 top-2 sm:top-10 lg:top-16 z-20 bg-white/90 backdrop-blur-sm rounded-3xl border border-slate-200/70 shadow-xl shadow-slate-400/20 p-2 sm:p-3 select-none pointer-events-none">
+          <img src="logo-js.png" alt="Logo JUKUT SERTIF" width="512" height="512" class="w-24 h-24 sm:w-32 sm:h-32 xl:w-36 xl:h-36 object-contain" />
+        </div>
         <!-- Kotak Geometris Merah dengan Sudut Melengkung Khas Referensi -->
         <div class="w-[310px] sm:w-[400px] xl:w-[445px] h-[75%] bg-[#e11d2a] rounded-tl-[84px] rounded-tr-[28px] rounded-bl-[24px] rounded-br-[24px] shadow-2xl shadow-red-600/20 relative flex items-end justify-center lg:-translate-x-4">
           <!-- Aksen Dekoratif Titik Halus -->
@@ -239,7 +304,7 @@
 
   <!-- Modal Cek Status Sertifikat Cepat dari Halaman Depan -->
   <div id="public-search-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200">
+    <div class="js-modal-panel bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200">
       <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between border-b-4 border-[#e11d2a]">
         <div class="flex items-center gap-2.5">
           <i data-lucide="search" class="w-5 h-5 text-[#e11d2a]"></i>
@@ -266,7 +331,7 @@
 
   <!-- Modal Cek Lolos PIP (umum, hanya NISN) -->
   <div id="public-lolos-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-xl w-full overflow-hidden border border-slate-200">
+    <div class="js-modal-panel bg-white rounded-3xl shadow-2xl max-w-xl w-full overflow-hidden border border-slate-200">
       <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between border-b-4 border-[#e11d2a]">
         <div class="flex items-center gap-2.5">
           <i data-lucide="badge-check" class="w-5 h-5 text-[#e11d2a]"></i>
@@ -306,15 +371,12 @@
 
     <!-- Login Card -->
     <div class="my-auto flex items-center justify-center py-6">
-      <div class="bg-white rounded-3xl shadow-2xl shadow-slate-300/60 border border-slate-200/80 max-w-md w-full p-8 sm:p-9 space-y-6 relative overflow-hidden">
+      <div class="js-modal-panel bg-white rounded-3xl shadow-2xl shadow-slate-300/60 border border-slate-200/80 max-w-md w-full p-7 sm:p-9 space-y-6 relative overflow-hidden">
         <!-- Garis Aksen Merah Atas -->
         <div class="absolute top-0 inset-x-0 h-1.5 bg-[#e11d2a]"></div>
 
         <div class="text-center space-y-2.5">
-          <div class="w-14 h-14 mx-auto bg-slate-900 rounded-2xl flex items-center justify-center text-white font-black text-2xl tracking-tighter shadow-md relative overflow-hidden">
-            <span>JS</span>
-            <span class="absolute bottom-0 inset-x-0 h-2 bg-[#e11d2a]"></span>
-          </div>
+          <img src="logo-js.png" alt="Logo JUKUT SERTIF" width="512" height="512" class="w-28 h-28 mx-auto object-contain select-none -mb-2" />
           <div>
             <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-slate-400">AUTENTIKASI SISTEM</p>
             <h1 class="text-2xl font-black text-slate-900 tracking-tight mt-0.5">
@@ -367,16 +429,14 @@
     <!-- Mobile Header -->
     <header class="md:hidden bg-white text-slate-900 px-4 py-3 flex items-center justify-between sticky top-0 z-30 border-b border-slate-200 shadow-xs no-print">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 bg-slate-900 rounded-xl flex items-center justify-center text-white font-black text-base tracking-tighter relative overflow-hidden">
-          <span>JS</span>
-          <span class="absolute bottom-0 inset-x-0 h-1 bg-[#e11d2a]"></span>
-        </div>
+        <img src="logo-js-icon.png" alt="Logo JS" width="40" height="40" class="w-10 h-10 object-contain bg-white rounded-xl border border-slate-200/80 p-0.5" />
         <div>
           <h1 class="font-black text-sm leading-tight text-slate-900">JUKUT <span class="text-[#e11d2a]">SERTIF</span></h1>
           <p class="text-[10px] text-slate-500 font-medium">Layanan Sertifikat PIP</p>
         </div>
       </div>
       <div class="flex items-center gap-1.5">
+        <button id="mobile-sync" onclick="manualFlush()" title="Status sinkron" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-[10px] font-bold text-slate-600"></button>
         <button onclick="showLandingPage()" title="Ke Beranda" class="p-2 rounded-full hover:bg-slate-100 text-slate-600">
           <i data-lucide="home" class="w-5 h-5"></i>
         </button>
@@ -393,10 +453,7 @@
     <aside id="sidebar" class="fixed md:sticky top-0 left-0 z-40 h-screen w-72 bg-white text-slate-800 border-r border-slate-200/90 flex flex-col transition-transform duration-200 -translate-x-full md:translate-x-0 shadow-xl md:shadow-none no-print">
       <div class="p-5 border-b border-slate-100 flex items-center justify-between">
         <a href="#" onclick="showLandingPage(); return false;" class="flex items-center gap-3 group">
-          <div class="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center text-white font-black text-lg tracking-tighter shadow-xs relative overflow-hidden">
-            <span>JS</span>
-            <span class="absolute bottom-0 inset-x-0 h-1.5 bg-[#e11d2a]"></span>
-          </div>
+          <img src="logo-js-icon.png" alt="Logo JS" width="44" height="44" class="w-11 h-11 object-contain bg-white rounded-xl border border-slate-200/80 p-0.5 shadow-xs transition group-hover:scale-105" />
           <div>
             <div class="font-extrabold text-base tracking-tight text-slate-900 leading-none">
               JUKUT <span class="text-[#e11d2a]">SERTIF</span>
@@ -431,16 +488,21 @@
     </aside>
 
     <!-- Konten Utama -->
-    <main class="flex-1 p-4 md:p-7 overflow-x-hidden max-w-full">
+    <main class="flex-1 min-w-0 p-3.5 sm:p-4 md:p-7 overflow-x-hidden max-w-full">
       <div id="page-container" class="max-w-7xl mx-auto"></div>
     </main>
+
+    <!-- Navigasi bawah khusus HP -->
+    <nav id="mobile-tabbar" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-6px_20px_rgba(15,23,42,0.06)] no-print">
+      <div id="mobile-tabbar-inner" class="grid grid-cols-5 max-w-md mx-auto"></div>
+    </nav>
   </div>
 
   <!-- ===================================================================== -->
   <!-- 3. MODAL BUKTI PENGAMBILAN A4 & NOTIFIKASI TOAST                      -->
   <!-- ===================================================================== -->
   <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200">
+    <div class="js-modal-panel bg-white rounded-3xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200">
       <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between no-print border-b-4 border-[#e11d2a]">
         <h3 class="font-bold text-lg">Bukti Pengambilan Sertifikat PIP</h3>
         <button onclick="closeReceiptModal()" class="p-1.5 hover:bg-white/10 rounded-full">
@@ -467,7 +529,7 @@
   </div>
 
   <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm w-full pointer-events-none no-print"></div>
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] space-y-2 max-w-sm w-full pointer-events-none no-print"></div>
 
   <!-- ===================================================================== -->
   <!-- 4. LOGIKA SISTEM & DATABASE (JAVASCRIPT)                              -->
@@ -502,7 +564,7 @@
     const SUPABASE_KEY = 'sb_publishable_Bx1YuZQY11iL6Rmgg-uYfg_k4ZuzZbZ';
     const DEFAULT_WEBHOOK_URL = SUPABASE_URL + '/rest/v1/rpc/api';
     const MODE_UJI = false;   // true = versi uji coba (data palsu)
-    const LIGHT_SYNC_MS = 45000;          // status & transaksi dari server
+    const LIGHT_SYNC_MS = 15000;          // status & transaksi dari server (semua perangkat & akun melihat data yang sama)
     const FULL_SYNC_MS = 15 * 60 * 1000;  // seluruh data siswa dari server
 
     function getWebhookUrl() {
@@ -511,6 +573,207 @@
 
     function esc(v) {
       return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // =========================================================================
+    // POP-UP (DIALOG) DI TENGAH LAYAR — dipakai untuk konfirmasi, alasan batal, ganti password, dll.
+    // Selalu tampil di tengah layar (juga di HP) di atas semua isi halaman, latar belakang digelapkan.
+    // =========================================================================
+    const DIALOG_TONE = {
+      danger: { bar: 'bg-[#e11d2a]', icon: 'alert-triangle', iconBg: 'bg-red-50 text-[#e11d2a]', btn: 'bg-[#e11d2a] hover:bg-red-700' },
+      warning: { bar: 'bg-amber-500', icon: 'alert-circle', iconBg: 'bg-amber-50 text-amber-600', btn: 'bg-amber-500 hover:bg-amber-600' },
+      info: { bar: 'bg-slate-900', icon: 'info', iconBg: 'bg-slate-100 text-slate-700', btn: 'bg-slate-900 hover:bg-[#e11d2a]' },
+      success: { bar: 'bg-emerald-600', icon: 'check-circle-2', iconBg: 'bg-emerald-50 text-emerald-600', btn: 'bg-emerald-600 hover:bg-emerald-700' }
+    };
+    const dialogStack = [];
+
+    // openDialog({ title, subtitle, tone, icon, body (HTML), size, actions: [{ label, kind: 'primary'|'secondary', onClick(ctx) -> false agar tetap terbuka }], onClose, dismissable })
+    function openDialog(opts) {
+      const o = Object.assign({ tone: 'info', size: 'max-w-lg', actions: [{ label: 'Tutup', kind: 'secondary' }], dismissable: true }, opts || {});
+      const tone = DIALOG_TONE[o.tone] || DIALOG_TONE.info;
+      const wrap = document.createElement('div');
+      wrap.className = 'js-dialog-backdrop fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print';
+      wrap.setAttribute('role', 'dialog');
+      wrap.setAttribute('aria-modal', 'true');
+      const btnHtml = (a, i) => `<button type="button" data-i="${i}" class="js-dlg-btn px-5 py-3 sm:py-2.5 rounded-full text-sm font-bold ${a.kind === 'primary' ? `${tone.btn} text-white shadow-md` : 'bg-slate-100 hover:bg-slate-200 text-slate-800'} disabled:opacity-50 disabled:pointer-events-none">${esc(a.label)}</button>`;
+      wrap.innerHTML = `
+        <div class="js-dialog bg-white w-full ${o.size} rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+          <div class="h-1.5 ${tone.bar} shrink-0"></div>
+          <div class="px-5 sm:px-6 pt-4 sm:pt-5 pb-3 flex items-start gap-3.5 shrink-0">
+            <div class="w-11 h-11 rounded-2xl ${tone.iconBg} flex items-center justify-center shrink-0"><i data-lucide="${o.icon || tone.icon}" class="w-5 h-5"></i></div>
+            <div class="flex-1 min-w-0">
+              <h3 class="font-black text-slate-900 text-base sm:text-lg leading-snug">${o.title || ''}</h3>
+              ${o.subtitle ? `<p class="text-xs text-slate-500 mt-0.5">${o.subtitle}</p>` : ''}
+            </div>
+            ${o.dismissable ? '<button type="button" class="js-dlg-x p-2 -mr-2 -mt-1 rounded-full hover:bg-slate-100 text-slate-500" aria-label="Tutup"><i data-lucide="x" class="w-5 h-5"></i></button>' : ''}
+          </div>
+          <div class="js-dlg-body px-5 sm:px-6 pb-4 text-sm text-slate-700 overflow-y-auto">${o.body || ''}</div>
+          <div class="js-dlg-msg hidden mx-5 sm:mx-6 mb-3 p-3 rounded-xl border text-xs font-semibold"></div>
+          ${o.actions.length ? `<div class="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-200 grid grid-cols-${Math.min(o.actions.length, 2)} sm:flex sm:justify-end gap-2.5 shrink-0">${o.actions.map(btnHtml).join('')}</div>` : ''}
+        </div>`;
+      const ctx = {
+        el: wrap,
+        body: wrap.querySelector('.js-dlg-body'),
+        $: (sel) => wrap.querySelector(sel),
+        close: () => closeDialog(ctx),
+        message: (text, type = 'error') => {
+          const m = wrap.querySelector('.js-dlg-msg');
+          if (!text) { m.className = 'js-dlg-msg hidden'; return; }
+          m.className = `js-dlg-msg mx-5 sm:mx-6 mb-3 p-3 rounded-xl border text-xs font-semibold ${type === 'error' ? 'bg-rose-50 border-rose-300 text-rose-800' : type === 'success' ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50 border-amber-300 text-amber-800'}`;
+          m.textContent = text;
+        },
+        busy: (on, label) => {
+          wrap.querySelectorAll('.js-dlg-btn, .js-dlg-x').forEach((b) => { b.disabled = !!on; });
+          const p = wrap.querySelector('.js-dlg-btn[data-primary="1"]');
+          if (p) {
+            if (!p.dataset.label) p.dataset.label = p.textContent;
+            p.innerHTML = on ? `<span class="inline-flex items-center gap-2"><span class="w-4 h-4 rounded-full border-2 border-white/40 border-t-white js-spin"></span>${esc(label || 'Memproses...')}</span>` : esc(p.dataset.label);
+          }
+        },
+        onClose: o.onClose
+      };
+      o.actions.forEach((a, i) => {
+        const b = wrap.querySelector(`.js-dlg-btn[data-i="${i}"]`);
+        if (a.kind === 'primary') b.dataset.primary = '1';
+        b.addEventListener('click', async () => {
+          if (a.onClick) {
+            const r = await a.onClick(ctx);
+            if (r === false) return;
+          }
+          ctx.close();
+        });
+      });
+      const x = wrap.querySelector('.js-dlg-x');
+      if (x) x.addEventListener('click', () => ctx.close());
+      if (o.dismissable) wrap.addEventListener('click', (e) => { if (e.target === wrap) ctx.close(); });
+      document.body.appendChild(wrap);
+      document.body.classList.add('overflow-hidden');
+      dialogStack.push(ctx);
+      if (window.lucide) lucide.createIcons();
+      const focusEl = wrap.querySelector('.js-dlg-body input, .js-dlg-body textarea, .js-dlg-body select');
+      if (focusEl) setTimeout(() => focusEl.focus(), 60);
+      return ctx;
+    }
+
+    function closeDialog(ctx) {
+      const c = ctx || dialogStack[dialogStack.length - 1];
+      if (!c || !c.el.isConnected) return;
+      const i = dialogStack.indexOf(c);
+      if (i >= 0) dialogStack.splice(i, 1);
+      c.el.remove();
+      if (!dialogStack.length) document.body.classList.remove('overflow-hidden');
+      if (c.onClose) c.onClose();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && dialogStack.length) closeDialog();
+    });
+
+    // Pengganti confirm(): Promise<boolean>
+    function confirmDialog(message, opts = {}) {
+      return new Promise((resolve) => {
+        let done = false;
+        openDialog({
+          title: opts.title || 'Konfirmasi',
+          tone: opts.tone || 'warning',
+          icon: opts.icon,
+          body: `<p class="leading-relaxed whitespace-pre-line">${opts.html ? message : esc(message)}</p>`,
+          actions: [
+            { label: opts.cancelLabel || 'Batal', kind: 'secondary' },
+            { label: opts.okLabel || 'Ya, lanjutkan', kind: 'primary', onClick: () => { done = true; resolve(true); } }
+          ],
+          onClose: () => { if (!done) resolve(false); }
+        });
+      });
+    }
+
+    // Ada pop-up / formulir yang sedang terbuka? (dipakai agar sinkron otomatis tidak mengganggu)
+    function anyModalOpen() {
+      if (dialogStack.length) return true;
+      return ['receipt-modal', 'public-search-modal', 'public-lolos-modal'].some((id) => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+      }) || !!document.querySelector('#pj-modal, #bnba-modal, #mon-modal, #pj-cek-modal');
+    }
+
+    // =========================================================================
+    // FILTER JUMLAH BARIS (10 / 20 / 25 / 100) + HALAMAN — sama untuk semua tabel
+    // Pilihan tiap tabel diingat di perangkat ini.
+    // =========================================================================
+    const PAGE_SIZES = [10, 20, 25, 100];
+    const pagerState = {};
+    function pgSize(key) {
+      if (!pagerState[key]) {
+        let s = 10;
+        try { s = Number(localStorage.getItem('js_sb_pg_' + key)) || 10; } catch (e) { /* abaikan */ }
+        pagerState[key] = { size: PAGE_SIZES.includes(s) ? s : 10, page: 1 };
+      }
+      return pagerState[key].size;
+    }
+    function pgPage(key) { pgSize(key); return pagerState[key].page; }
+    function pgSetPage(key, p) { pgSize(key); pagerState[key].page = Math.max(1, Number(p) || 1); }
+    function pgReset(key) { pgSetPage(key, 1); }
+    // Potong baris sesuai halaman aktif. Mengembalikan { rows, start, end, total, page, pages, size }.
+    function pgSlice(key, list) {
+      const size = pgSize(key);
+      const total = list.length;
+      const pages = Math.max(1, Math.ceil(total / size));
+      const st = pagerState[key];
+      if (st.page > pages) st.page = pages;
+      const start = (st.page - 1) * size;
+      const end = Math.min(start + size, total);
+      return { rows: list.slice(start, end), start, end, total, page: st.page, pages, size };
+    }
+    // Baris kendali: "Tampilkan [10|20|25|100] baris" + info + tombol halaman. fn = nama fungsi render ulang (global).
+    function pgBar(key, info, fn, extraText) {
+      const size = pgSize(key);
+      const page = info.page;
+      const pages = info.pages;
+      const total = Number(info.total) || 0;
+      const from = total ? info.start + 1 : 0;
+      const to = Math.min(info.start + size, total);
+      const btn = 'inline-flex items-center justify-center w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold disabled:opacity-40 disabled:pointer-events-none';
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-slate-600 w-full">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <label class="inline-flex items-center gap-2 font-bold text-slate-500">Tampilkan
+              <select onchange="pgChangeSize('${key}', this.value, '${fn}')" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-[#e11d2a] outline-none">
+                ${PAGE_SIZES.map((n) => `<option value="${n}" ${n === size ? 'selected' : ''}>${n}</option>`).join('')}
+              </select>
+              baris
+            </label>
+            <span>Menampilkan <strong class="text-slate-900">${from.toLocaleString('id-ID')}–${to.toLocaleString('id-ID')}</strong> dari <strong class="text-slate-900">${total.toLocaleString('id-ID')}</strong>${extraText ? ' ' + extraText : ''}</span>
+          </div>
+          <div class="flex items-center gap-1.5 self-end sm:self-auto">
+            <button ${page <= 1 ? 'disabled' : ''} onclick="pgGo('${key}', 1, '${fn}', true)" class="${btn}" title="Halaman pertama"><i data-lucide="chevrons-left" class="w-4 h-4"></i></button>
+            <button ${page <= 1 ? 'disabled' : ''} onclick="pgGo('${key}', -1, '${fn}')" class="${btn}" title="Sebelumnya"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+            <span class="px-3 h-9 inline-flex items-center rounded-full bg-slate-900 text-white font-bold whitespace-nowrap">${page} / ${pages}</span>
+            <button ${page >= pages ? 'disabled' : ''} onclick="pgGo('${key}', 1, '${fn}')" class="${btn}" title="Berikutnya"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+            <button ${page >= pages ? 'disabled' : ''} onclick="pgGo('${key}', ${pages}, '${fn}', true)" class="${btn}" title="Halaman terakhir"><i data-lucide="chevrons-right" class="w-4 h-4"></i></button>
+          </div>
+        </div>`;
+    }
+    function pgCall(fn) { if (typeof window[fn] === 'function') window[fn](); if (window.lucide) lucide.createIcons(); }
+    function pgChangeSize(key, v, fn) {
+      pgSize(key);
+      pagerState[key].size = PAGE_SIZES.includes(Number(v)) ? Number(v) : 10;
+      pagerState[key].page = 1;
+      try { localStorage.setItem('js_sb_pg_' + key, String(pagerState[key].size)); } catch (e) { /* abaikan */ }
+      pgCall(fn);
+    }
+    function pgGo(key, d, fn, absolute) {
+      pgSize(key);
+      pagerState[key].page = Math.max(1, absolute ? Number(d) : pagerState[key].page + Number(d));
+      pgCall(fn);
+    }
+
+    // Petugas boleh membatalkan transaksi yang dicatat oleh akunnya sendiri (akun yang sama di perangkat mana pun).
+    // ADMIN boleh semua. Server memeriksa aturan yang sama.
+    const normNama = (s) => String(s || '').replace(/\s+/g, ' ').trim().toUpperCase();
+    function canCancelTrx(t, user) {
+      if (!t || !user) return false;
+      if (user.role === 'ADMIN') return true;
+      return !!normNama(t.nama_petugas) && normNama(t.nama_petugas) === normNama(user.nama);
     }
 
     // Dapil: Kab. Cirebon, Kota Cirebon, Indramayu. Sertifikat yang sekolahnya di kab/kota lain = LUAR DAPIL.
@@ -575,6 +838,7 @@
 
     function handleAuthError(message) {
       localStorage.removeItem(DB_KEYS.SESSION);
+      dialogStack.slice().forEach((c) => closeDialog(c));
       const n = getDB(DB_KEYS.QUEUE).length;
       goToLoginOrApp('dashboard');
       const errBox = document.getElementById('login-error');
@@ -837,6 +1101,10 @@
     // SINKRONISASI RINGAN DENGAN SERVER (tiap 45 detik)
     // =========================================================================
     let syncing = false;
+    let syncCount = 0;
+    let lastSyncAt = 0;
+    let lastDataChange = 0;
+    let pendingRerender = false;
     let lastJumlahReload = 0;
     let serverOnline = null;
     let lastServerSync = '';
@@ -887,10 +1155,13 @@
         if (!u2 || !u2.token) return;
         const since = getDB(DB_KEYS.TRANSACTIONS).length ? Number(localStorage.getItem(DB_KEYS.SYNC_VERSION)) || 0 : 0;
         let res;
+        // Audit log (300 baris) hanya diminta tiap ±1 menit atau saat halaman Pengaturan dibuka.
+        syncCount++;
+        const wantLogs = currentPage === 'settings' || syncCount % 4 === 1;
         try {
           // sk: daftar SUDAH hanya dikirim ulang kalau berubah (hemat kuota). Tanpa data siswa, minta lengkap.
           const sk = getDB(DB_KEYS.STUDENTS).length ? localStorage.getItem(DB_KEYS.SUDAH_KEY) || '' : '';
-          res = await apiGet({ action: 'sync', token: u2.token, since, sk });
+          res = await apiGet({ action: 'sync', token: u2.token, since, sk, nologs: wantLogs ? '' : '1' });
         } catch (err) {
           setOnlineState(false);
           return;
@@ -910,8 +1181,10 @@
           lastJumlahReload = nServer;
           setTimeout(() => quickSyncSpreadsheet(true), 0);
         }
+        let changed = false;
         if (Array.isArray(res.transactions) && res.transactions.length) {
           upsertServerTransactions(res.transactions);
+          changed = true;
           const refs = new Set(res.transactions.map((t) => t.client_ref).filter(Boolean));
           const q = getQueue();
           const q2 = q.filter((op) => !(op.type === 'pickup' && refs.has(op.client_ref)));
@@ -921,10 +1194,11 @@
           localStorage.setItem(DB_KEYS.SYNC_VERSION, String(res.version || 0));
         } catch (err) { /* abaikan */ }
         if (Array.isArray(res.sudah)) {
-          applyServerStatuses(res.sudah);
+          if (applyServerStatuses(res.sudah)) changed = true;
           try { localStorage.setItem(DB_KEYS.SUDAH_KEY, String(res.sudah_key || '')); } catch (err) { /* abaikan */ }
         }
-        if (Array.isArray(res.logs)) {
+        if (changed) lastDataChange = Date.now();
+        if (wantLogs && Array.isArray(res.logs)) {
           setDB(DB_KEYS.LOGS, res.logs.slice().reverse().map((l, i) => ({
             id: i + 1,
             user_id: null,
@@ -935,19 +1209,42 @@
           })));
         }
         lastServerSync = getWIBTimestamp();
-        if (render) rerenderIfSafe();
+        lastSyncAt = Date.now();
+        if (render) rerenderIfSafe(changed);
       } finally {
         syncing = false;
         updateSyncBadge();
       }
     }
 
-    function rerenderIfSafe() {
-      const activeTag = document.activeElement && document.activeElement.tagName;
-      const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
-      if (getCurrentUser() && !document.getElementById('app-view').classList.contains('hidden') && currentPage === 'dashboard' && !isTyping) {
-        navigateTo(currentPage);
-      }
+    // Halaman yang datanya ikut berubah bila ada transaksi/status baru dari perangkat lain.
+    const LIVE_PAGES = {
+      dashboard: () => navigateTo('dashboard', { silent: true }),
+      transactions: () => renderTransactionsTable(),
+      reports: () => updateReportTable(),
+      students: () => filterStudentsTable(false),
+      luardapil: () => renderLuarDapilTable(),
+      bnba: () => renderBnbaTable(),
+      monitor: () => renderMonitorTable(),
+      settings: () => navigateTo('settings', { silent: true })
+    };
+
+    // Render ulang halaman aktif TANPA mengganggu petugas yang sedang mengetik / membuka pop-up.
+    function rerenderIfSafe(changed) {
+      if (!getCurrentUser() || document.getElementById('app-view').classList.contains('hidden')) return;
+      const el = document.activeElement;
+      const tag = el && el.tagName;
+      const isTyping = (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && el.closest('#page-container');
+      if (anyModalOpen()) { pendingRerender = pendingRerender || !!changed; return; }
+      if (currentPage === 'settings' && !isTyping) { LIVE_PAGES.settings(); return; }
+      if (!changed && !pendingRerender) return;
+      const fn = LIVE_PAGES[currentPage];
+      if (!fn) { pendingRerender = false; return; }
+      // Halaman dengan kotak pencarian cukup memperbarui tabelnya (isi kotak tidak hilang).
+      if (isTyping && (currentPage === 'dashboard' || currentPage === 'settings')) { pendingRerender = true; return; }
+      pendingRerender = false;
+      try { fn(); } catch (err) { console.warn('Render ulang gagal:', err); }
+      if (window.lucide) lucide.createIcons();
     }
 
     function setOnlineState(v) {
@@ -968,8 +1265,8 @@
         dot = 'bg-rose-500';
         text = 'Server tidak terjangkau';
       } else if (serverOnline) {
-        dot = 'bg-emerald-500';
-        text = 'Tersambung ke server';
+        dot = 'bg-emerald-500 js-live-dot';
+        text = 'Online' + (lastServerSync ? ' · diperbarui ' + String(lastServerSync).slice(11, 19) : '');
       } else {
         dot = 'bg-slate-400';
         text = 'Menghubungkan ke server...';
@@ -979,6 +1276,12 @@
         <span class="flex-1 truncate">${text}</span>
         ${n > 0 && !flushing ? '<button onclick="manualFlush()" class="px-2 py-0.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-bold">Kirim</button>' : ''}
       `;
+      const m = document.getElementById('mobile-sync');
+      if (m) {
+        const short = n > 0 ? `${n} antre` : serverOnline === false ? 'Offline' : serverOnline ? 'Online' : '...';
+        m.innerHTML = `<span class="w-2 h-2 rounded-full ${dot}"></span><span>${short}</span>`;
+        m.title = text;
+      }
     }
 
     async function manualFlush() {
@@ -1399,7 +1702,7 @@
         info: 'bg-slate-900 text-white border-slate-950'
       };
       const el = document.createElement('div');
-      el.className = `pointer-events-auto p-4 rounded-2xl shadow-xl border text-xs font-semibold flex items-start gap-2.5 transition-all ${colors[type] || colors.info}`;
+      el.className = `js-toast pointer-events-auto p-4 rounded-2xl shadow-xl border text-xs font-semibold flex items-start gap-2.5 transition-all duration-300 ${colors[type] || colors.info}`;
       const span = document.createElement('span');
       span.className = 'flex-1 leading-relaxed';
       span.textContent = message;
@@ -1408,6 +1711,7 @@
       container.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px) scale(.98)';
         setTimeout(() => el.remove(), 300);
       }, duration);
     }
@@ -1613,9 +1917,10 @@
     async function logout() {
       const user = getCurrentUser();
       const pending = getDB(DB_KEYS.QUEUE).length;
-      if (pending && !confirm(`Masih ada ${pending} transaksi yang belum terkirim ke server.\n\nTransaksi itu tetap tersimpan di perangkat ini dan baru terkirim setelah ada yang login lagi di perangkat ini.\n\nTetap logout?`)) {
+      if (pending && !(await confirmDialog(`Masih ada ${pending} transaksi yang belum terkirim ke server.\n\nTransaksi itu tetap tersimpan di perangkat ini dan baru terkirim setelah ada yang login lagi di perangkat ini.`, { title: 'Tetap logout?', tone: 'warning', okLabel: 'Tetap Logout' }))) {
         return;
       }
+      dialogStack.slice().forEach((c) => closeDialog(c));
       localStorage.removeItem(DB_KEYS.SESSION);
       // Data siswa & transaksi tidak ditinggal di perangkat (kecuali masih ada yang belum terkirim).
       if (!pending) clearLocalData();
@@ -1628,27 +1933,51 @@
       }
     }
 
-    async function changeMyPassword() {
+    const DLG_INPUT = 'w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-[#e11d2a] focus:border-[#e11d2a] outline-none';
+
+    function changeMyPassword() {
       const user = getCurrentUser();
       if (!user || !user.token) return;
-      const lama = prompt('Password lama:');
-      if (!lama) return;
-      const baru = prompt('Password baru (minimal 6 karakter):');
-      if (!baru) return;
-      const ulang = prompt('Ketik ulang password baru:');
-      if (baru !== ulang) {
-        showToast('Password baru tidak sama.', 'error');
-        return;
-      }
-      let res;
-      try {
-        res = await apiPost({ action: 'change_password', token: user.token, password_lama: lama, password_baru: baru });
-      } catch (err) {
-        showToast('Tidak dapat terhubung ke server.', 'error');
-        return;
-      }
-      if (res.code === 'AUTH') return handleAuthError();
-      showToast(res.ok ? 'Password berhasil diganti.' : `Gagal: ${res.error}`, res.ok ? 'success' : 'error');
+      openDialog({
+        title: 'Ganti Password',
+        subtitle: `Akun ${esc(user.username)} — berlaku di semua perangkat`,
+        tone: 'info',
+        icon: 'key-round',
+        body: `
+          <form class="space-y-3" onsubmit="return false" autocomplete="off">
+            <label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">Password lama</span><input type="password" id="dlg-pw-lama" class="${DLG_INPUT}" autocomplete="current-password" /></label>
+            <label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">Password baru (minimal 6 karakter)</span><input type="password" id="dlg-pw-baru" class="${DLG_INPUT}" autocomplete="new-password" /></label>
+            <label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">Ketik ulang password baru</span><input type="password" id="dlg-pw-ulang" class="${DLG_INPUT}" autocomplete="new-password" /></label>
+          </form>`,
+        actions: [
+          { label: 'Batal', kind: 'secondary' },
+          {
+            label: 'Simpan Password', kind: 'primary', onClick: async (d) => {
+              const lama = d.$('#dlg-pw-lama').value;
+              const baru = d.$('#dlg-pw-baru').value;
+              const ulang = d.$('#dlg-pw-ulang').value;
+              if (!lama) { d.message('Password lama wajib diisi.'); return false; }
+              if (baru.length < 6) { d.message('Password baru minimal 6 karakter.'); return false; }
+              if (baru !== ulang) { d.message('Ketik ulang password baru tidak sama.'); return false; }
+              d.message('');
+              d.busy(true, 'Menyimpan...');
+              let res;
+              try {
+                res = await apiPost({ action: 'change_password', token: user.token, password_lama: lama, password_baru: baru });
+              } catch (err) {
+                d.busy(false);
+                d.message('Tidak dapat terhubung ke server. Periksa internet lalu coba lagi.');
+                return false;
+              }
+              d.busy(false);
+              if (res.code === 'AUTH') { d.close(); handleAuthError(); return false; }
+              if (!res.ok) { d.message(`Gagal: ${res.error || '-'}`); return false; }
+              showToast('Password berhasil diganti.', 'success');
+              return true;
+            }
+          }
+        ]
+      });
     }
 
     // =========================================================================
@@ -1714,20 +2043,41 @@
         const active = currentPage === m.id;
         return `
           <button onclick="navigateTo('${m.id}')"
-            class="w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm font-bold transition-all ${
+            class="w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm font-bold transition-all duration-200 ${
               active
                 ? 'bg-[#e11d2a] text-white shadow-md shadow-red-600/20'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 hover:translate-x-0.5'
             }">
             <i data-lucide="${m.icon}" class="w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}"></i>
             <span>${m.label}</span>
           </button>
         `;
       }).join('');
+
+      // Navigasi bawah (HP): 4 menu paling sering + tombol Menu (semua menu)
+      const tabs = [
+        { id: 'dashboard', label: 'Beranda', icon: 'layout-dashboard' },
+        { id: 'individual', label: 'Individual', icon: 'user-check' },
+        { id: 'collective', label: 'Kolektif', icon: 'users' },
+        { id: 'transactions', label: 'Transaksi', icon: 'history' }
+      ];
+      const tb = document.getElementById('mobile-tabbar-inner');
+      if (tb) {
+        const inTabs = tabs.some((t) => t.id === currentPage);
+        tb.innerHTML = tabs.map((t) => {
+          const a = currentPage === t.id;
+          return `<button onclick="navigateTo('${t.id}')" class="relative flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-bold ${a ? 'text-[#e11d2a]' : 'text-slate-500'}">
+            <span class="absolute top-0 h-0.5 rounded-full bg-[#e11d2a] transition-all duration-300 ${a ? 'w-8 opacity-100' : 'w-0 opacity-0'}"></span>
+            <i data-lucide="${t.icon}" class="w-5 h-5 transition-transform duration-200 ${a ? '-translate-y-0.5' : ''}"></i><span>${t.label}</span></button>`;
+        }).join('') + `<button onclick="toggleMobileMenu()" class="relative flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-bold ${!inTabs ? 'text-[#e11d2a]' : 'text-slate-500'}">
+            <span class="absolute top-0 h-0.5 rounded-full bg-[#e11d2a] transition-all duration-300 ${!inTabs ? 'w-8 opacity-100' : 'w-0 opacity-0'}"></span>
+            <i data-lucide="layout-grid" class="w-5 h-5"></i><span>Menu</span></button>`;
+      }
       lucide.createIcons();
     }
 
-    function navigateTo(pageId) {
+    function navigateTo(pageId, opts = {}) {
+      const changedPage = currentPage !== pageId;
       currentPage = pageId;
       renderSidebar();
 
@@ -1737,6 +2087,15 @@
       }
 
       const container = document.getElementById('page-container');
+      // Animasi masuk halaman hanya saat berpindah/membuka halaman (bukan saat diperbarui otomatis)
+      if (!opts.silent) {
+        container.classList.remove('js-page-enter');
+        void container.offsetWidth;
+        container.classList.add('js-page-enter');
+        if (changedPage) window.scrollTo({ top: 0, behavior: 'auto' });
+      } else {
+        container.classList.remove('js-page-enter');
+      }
       switch (pageId) {
         case 'dashboard': renderDashboardPage(container); break;
         case 'search': renderSearchPage(container); break;
@@ -1796,7 +2155,7 @@
       const recentRows = [...details]
         .reverse()
         .filter((d) => validTrxMap.has(d.transaction_id) && studentMap.has(d.student_id))
-        .slice(0, 10)
+        .slice(0, 100)
         .map((d) => {
           const trx = validTrxMap.get(d.transaction_id);
           const st = studentMap.get(d.student_id);
@@ -1845,15 +2204,15 @@
           </div>
 
           <!-- Kartu Statistik -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             ${cards.map((c) => `
-              <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200/80 flex items-center gap-4 hover:border-slate-300 transition">
-                <div class="${c.bg} p-3.5 rounded-2xl text-white shadow-sm">
+              <div class="bg-white rounded-2xl p-3.5 sm:p-5 shadow-xs border border-slate-200/80 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 hover:border-slate-300 hover:-translate-y-0.5 hover:shadow-md transition duration-200">
+                <div class="${c.bg} p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl text-white shadow-sm w-fit">
                   <i data-lucide="${c.icon}" class="w-6 h-6"></i>
                 </div>
                 <div>
-                  <p class="text-[11px] font-bold text-slate-400 tracking-wider">${c.title}</p>
-                  <p class="text-2xl font-black text-slate-900 mt-0.5">${c.val}</p>
+                  <p class="text-[10px] sm:text-[11px] font-bold text-slate-400 tracking-wider leading-tight">${c.title}</p>
+                  <p class="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">${typeof c.val === 'number' ? c.val.toLocaleString('id-ID') : c.val}</p>
                 </div>
               </div>
             `).join('')}
@@ -1886,9 +2245,9 @@
           <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
             <div class="p-5 border-b border-slate-100 flex items-center justify-between">
               <h2 class="font-bold text-slate-900 text-sm">Aktivitas Pengambilan Terbaru</h2>
-              <span class="text-xs text-slate-400 font-medium">10 Transaksi Terakhir</span>
+              <span class="text-xs text-slate-400 font-medium">100 sertifikat terakhir · semua perangkat</span>
             </div>
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto js-scroll-x">
               <table class="w-full text-sm text-left">
                 <thead class="bg-slate-900 text-white border-b-4 border-[#e11d2a] text-xs font-bold uppercase tracking-wider">
                   <tr>
@@ -1900,29 +2259,39 @@
                     <th class="px-4 py-3.5">Status</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
-                  ${recentRows.length === 0 ? `
-                    <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400 text-xs">Belum ada aktivitas pengambilan sertifikat.</td></tr>
-                  ` : recentRows.map((r) => `
-                    <tr class="hover:bg-red-50/40 even:bg-slate-50/50 transition-colors">
-                      <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">${r.tanggal}</td>
-                      <td class="px-4 py-3 font-semibold text-slate-900">${r.nama_siswa}</td>
-                      <td class="px-4 py-3 text-xs text-slate-600">${r.nama_sekolah}</td>
-                      <td class="px-4 py-3 text-xs font-medium text-slate-800">${r.nama_pengambil}</td>
-                      <td class="px-4 py-3 font-mono text-xs text-slate-600">${r.nomor_hp}</td>
-                      <td class="px-4 py-3">
-                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">${r.status}</span>
-                      </td>
-                    </tr>
-                  `).join('')}
-                </tbody>
+                <tbody id="dash-recent-body" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
+            <div id="dash-recent-pag" class="px-4 sm:px-5 py-3 bg-slate-50/80 border-t border-slate-200/80"></div>
           </div>
         </div>
       `;
 
+      window.__dashRecent = recentRows;
+      renderDashboardRecent();
       renderDashboardCharts(students, transactions, sudahDiambil, belumDiambil);
+    }
+
+    function renderDashboardRecent() {
+      const tb = document.getElementById('dash-recent-body');
+      const pag = document.getElementById('dash-recent-pag');
+      if (!tb || !pag) return;
+      const p = pgSlice('dash', window.__dashRecent || []);
+      tb.innerHTML = p.total === 0
+        ? '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400 text-xs">Belum ada aktivitas pengambilan sertifikat.</td></tr>'
+        : p.rows.map((r) => `
+          <tr class="hover:bg-red-50/40 even:bg-slate-50/50 transition-colors">
+            <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">${esc(r.tanggal)}</td>
+            <td class="px-4 py-3 font-semibold text-slate-900 min-w-[150px]">${esc(r.nama_siswa)}</td>
+            <td class="px-4 py-3 text-xs text-slate-600 min-w-[140px]">${esc(r.nama_sekolah)}</td>
+            <td class="px-4 py-3 text-xs font-medium text-slate-800">${esc(r.nama_pengambil)}</td>
+            <td class="px-4 py-3 font-mono text-xs text-slate-600">${esc(r.nomor_hp)}</td>
+            <td class="px-4 py-3">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 whitespace-nowrap">${esc(r.status)}</span>
+            </td>
+          </tr>`).join('');
+      pag.innerHTML = pgBar('dash', p, 'renderDashboardRecent');
+      lucide.createIcons();
     }
 
     function renderDashboardCharts(students, transactions, sudahDiambil, belumDiambil) {
@@ -2313,7 +2682,7 @@
               <i data-lucide="alert-triangle" class="w-6 h-6"></i>
               <span>SERTIFIKAT SUDAH PERNAH DIAMBIL</span>
             </div>
-            <p class="text-sm text-rose-700">Sistem tidak mengizinkan pencatatan pengambilan ganda tanpa pembatalan oleh Admin.</p>
+            <p class="text-sm text-rose-700">Sistem tidak mengizinkan pencatatan pengambilan ganda. Bila pencatatan sebelumnya keliru, batalkan dulu di menu Riwayat Transaksi (oleh petugas yang mencatat atau Admin).</p>
             <div class="bg-white p-4 rounded-2xl border border-rose-200 text-sm space-y-1">
               <p>Siswa: <strong>${student.nama_siswa}</strong> (${student.nomor_sertifikat})</p>
               <p>Sekolah / NPSN: <strong>${student.nama_sekolah}</strong> (${student.npsn || '-'})</p>
@@ -2513,8 +2882,9 @@
                     <tbody id="col-queue-tbody" class="divide-y divide-slate-100"></tbody>
                   </table>
                 </div>
+                <div id="col-queue-pag" class="px-4 py-3 border-t border-slate-100"></div>
                 <div class="p-4 bg-slate-50/70 border-t border-slate-100 flex justify-end">
-                  <button onclick="confirmCollectivePickup()" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full font-bold text-sm shadow-md transition">
+                  <button onclick="confirmCollectivePickup()" class="w-full sm:w-auto px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full font-bold text-sm shadow-md transition">
                     KONFIRMASI PENGAMBILAN KOLEKTIF
                   </button>
                 </div>
@@ -2716,19 +3086,22 @@
       if (countEl) countEl.textContent = `${collectiveQueue.length} Lembar`;
       if (!tbody) return;
 
+      const pag = document.getElementById('col-queue-pag');
       if (collectiveQueue.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-10 text-center text-slate-400 text-xs">Belum ada sertifikat ditambahkan ke daftar antrean.</td></tr>`;
+        if (pag) pag.innerHTML = '';
         return;
       }
 
-      tbody.innerHTML = collectiveQueue.map((st, idx) => `
+      const p = pgSlice('col', collectiveQueue);
+      tbody.innerHTML = p.rows.map((st, idx) => `
         <tr class="hover:bg-red-50/40 even:bg-slate-50/50 transition-colors">
-          <td class="px-4 py-3 text-slate-500 font-medium">${idx + 1}</td>
-          <td class="px-4 py-3 font-mono font-bold text-[#e11d2a]">${st.nomor_sertifikat}</td>
-          <td class="px-4 py-3 font-semibold text-slate-900">${st.nama_siswa}</td>
-          <td class="px-4 py-3 font-mono text-xs text-slate-600">${st.nisn}</td>
-          <td class="px-4 py-3 font-mono text-xs text-slate-600">${st.npsn || '-'}</td>
-          <td class="px-4 py-3 text-xs text-slate-600">${st.nama_sekolah}</td>
+          <td class="px-4 py-3 text-slate-500 font-medium">${p.start + idx + 1}</td>
+          <td class="px-4 py-3 font-mono font-bold text-[#e11d2a]">${esc(st.nomor_sertifikat)}</td>
+          <td class="px-4 py-3 font-semibold text-slate-900 min-w-[150px]">${esc(st.nama_siswa)}</td>
+          <td class="px-4 py-3 font-mono text-xs text-slate-600">${esc(st.nisn)}</td>
+          <td class="px-4 py-3 font-mono text-xs text-slate-600">${esc(st.npsn || '-')}</td>
+          <td class="px-4 py-3 text-xs text-slate-600 min-w-[140px]">${esc(st.nama_sekolah)}</td>
           <td class="px-4 py-3 text-center">
             <button onclick="removeFromCollectiveQueue(${st.id})" class="px-3 py-1 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-full text-xs font-bold">
               Hapus
@@ -2736,6 +3109,8 @@
           </td>
         </tr>
       `).join('');
+      if (pag) pag.innerHTML = pgBar('col', p, 'renderCollectiveQueueTable');
+      lucide.createIcons();
     }
 
     function removeFromCollectiveQueue(id) {
@@ -2743,8 +3118,10 @@
       renderCollectiveQueueTable();
     }
 
-    function clearCollectiveQueue() {
+    async function clearCollectiveQueue() {
+      if (collectiveQueue.length && !(await confirmDialog(`Kosongkan ${collectiveQueue.length} sertifikat dari daftar antrean? (Belum ada yang tersimpan; ini hanya mengosongkan daftar di layar.)`, { title: 'Kosongkan daftar?', okLabel: 'Kosongkan' }))) return;
       collectiveQueue = [];
+      pgReset('col');
       renderCollectiveQueueTable();
     }
 
@@ -2763,6 +3140,9 @@
         setCollectiveAlert('error', 'Daftar sertifikat masih kosong. Tambahkan minimal 1 sertifikat.');
         return;
       }
+      if (!(await confirmDialog(`<div class="space-y-2"><p>Simpan pengambilan <strong>${collectiveQueue.length} sertifikat</strong> sekaligus?</p>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-0.5"><p>Pengambil: <strong>${esc(nama_pengambil)}</strong> (${esc(nomor_hp)})</p><p>Instansi: <strong>${esc(nama_instansi || collectiveQueue[0].nama_sekolah)}</strong></p><p>Hubungan: <strong>${esc(hubungan_pengambil)}</strong></p></div></div>`,
+        { title: 'Konfirmasi Pengambilan Kolektif', tone: 'success', icon: 'users', okLabel: 'Ya, Simpan', html: true }))) return;
 
       setCollectiveAlert('warning', `Menyimpan ${collectiveQueue.length} sertifikat ke server, mohon tunggu...`);
       const result = await processPickupTransaction({
@@ -2927,10 +3307,11 @@
     // I. HALAMAN 5: DATA SERTIFIKAT (DENGAN FILTER JUMLAH BARIS & PAGINATION)
     // =========================================================================
     let studentsPage = 1;
-    let studentsPerPage = 10;
+    let studentsPerPage = pgSize('st');
 
     function changeStudentsPerPage(val) {
-      studentsPerPage = Number(val);
+      studentsPerPage = PAGE_SIZES.includes(Number(val)) ? Number(val) : 10;
+      try { localStorage.setItem('js_sb_pg_st', String(studentsPerPage)); } catch (e) { /* abaikan */ }
       studentsPage = 1;
       filterStudentsTable(true);
     }
@@ -2982,8 +3363,8 @@
               <label for="st-per-page" class="text-xs font-bold text-slate-500 whitespace-nowrap">Tampilkan:</label>
               <select id="st-per-page" onchange="changeStudentsPerPage(this.value)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none">
                 <option value="10" ${studentsPerPage === 10 ? 'selected' : ''}>10 baris</option>
+                <option value="20" ${studentsPerPage === 20 ? 'selected' : ''}>20 baris</option>
                 <option value="25" ${studentsPerPage === 25 ? 'selected' : ''}>25 baris</option>
-                <option value="50" ${studentsPerPage === 50 ? 'selected' : ''}>50 baris</option>
                 <option value="100" ${studentsPerPage === 100 ? 'selected' : ''}>100 baris</option>
               </select>
             </div>
@@ -3286,24 +3667,33 @@
               <tbody id="rep-tbody" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
+          <div id="rep-pag" class="no-print"></div>
         </div>
       `;
+      ['rep-start', 'rep-end', 'rep-school', 'rep-picker', 'rep-jenis'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener(el.tagName === 'INPUT' && el.type === 'text' ? 'input' : 'change', () => pgReset('rep'), true);
+      });
       updateReportTable();
     }
 
     function updateReportTable() {
-      const rows = getFilteredReportRows();
+      const all = getFilteredReportRows();
       const tbody = document.getElementById('rep-tbody');
       if (!tbody) return;
+      const pag = document.getElementById('rep-pag');
 
-      if (rows.length === 0) {
+      if (all.length === 0) {
         tbody.innerHTML = `<tr><td colspan="12" class="px-4 py-8 text-center text-slate-400">Belum ada data laporan pengambilan.</td></tr>`;
+        if (pag) pag.innerHTML = '';
         return;
       }
 
-      tbody.innerHTML = rows.map((r, i) => `
+      const p = pgSlice('rep', all);
+      if (pag) { pag.innerHTML = pgBar('rep', p, 'updateReportTable', 'sertifikat'); lucide.createIcons(); }
+      tbody.innerHTML = p.rows.map((r, i) => `
         <tr class="hover:bg-red-50/40 even:bg-slate-50/50 transition-colors">
-          <td class="px-3.5 py-3 text-slate-500 font-medium">${i + 1}</td>
+          <td class="px-3.5 py-3 text-slate-500 font-medium">${p.start + i + 1}</td>
           <td class="px-3.5 py-3 whitespace-nowrap text-slate-600">${r.tanggal_pengambilan}</td>
           <td class="px-3.5 py-3 font-mono font-bold text-slate-800">${r.nomor_transaksi}</td>
           <td class="px-3.5 py-3 font-mono font-bold text-[#e11d2a]">${r.nomor_sertifikat}</td>
@@ -3379,76 +3769,177 @@
       return 'bg-rose-100 text-rose-800 border border-rose-200';
     }
 
-    function renderTransactionsPage(container) {
-      const transactions = [...getDB(DB_KEYS.TRANSACTIONS)].sort((a, b) =>
-        String(b.tanggal_pengambilan || '').localeCompare(String(a.tanggal_pengambilan || '')) || (Number(b.id) || 0) - (Number(a.id) || 0)
-      );
-      const currentUser = getCurrentUser();
+    const trxFilter = { q: '', status: '', milik: '' };
 
+    function renderTransactionsPage(container) {
+      const user = getCurrentUser();
       container.innerHTML = `
         <div class="space-y-5">
-          <div>
-            <h1 class="text-2xl font-black text-slate-900 tracking-tight">
-              Riwayat <span class="text-[#e11d2a]">Transaksi Pengambilan</span>
-            </h1>
-            <p class="text-sm text-slate-500">Cetak ulang bukti pengambilan atau batalkan transaksi (khusus Admin). Status <strong>TERTUNDA</strong> = belum terkirim ke server.</p>
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-black text-slate-900 tracking-tight">
+                Riwayat <span class="text-[#e11d2a]">Transaksi Pengambilan</span>
+              </h1>
+              <p class="text-sm text-slate-500">Cetak ulang bukti atau batalkan transaksi. ${user.role === 'ADMIN'
+                ? 'Admin dapat membatalkan semua transaksi.'
+                : 'Petugas dapat membatalkan transaksi yang dicatat oleh akunnya sendiri (dari perangkat mana pun).'} Status <strong>TERTUNDA</strong> = belum terkirim ke server.</p>
+            </div>
+            <button onclick="trxReload(this)" class="inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-slate-50 border border-slate-200 rounded-full text-xs font-bold text-slate-700">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i> Muat Ulang
+            </button>
           </div>
 
-          <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-x-auto">
-            <table class="w-full text-xs text-left">
-              <thead class="bg-slate-900 text-white border-b-4 border-[#e11d2a]">
-                <tr>
-                  <th class="px-4 py-3.5 font-bold uppercase tracking-wider">Nomor Transaksi</th>
-                  <th class="px-4 py-3.5 font-bold uppercase tracking-wider">Tanggal Transaksi</th>
-                  <th class="px-4 py-3.5 font-bold uppercase tracking-wider">Nama Pengambil</th>
-                  <th class="px-4 py-3.5 font-bold uppercase tracking-wider">Nomor HP</th>
-                  <th class="px-4 py-3.5 font-bold uppercase tracking-wider">Jumlah</th>
-                  <th class="px-4 py-3.5 font-bold uppercase tracking-wider">Jenis</th>
-                  <th class="px-4 py-3.5 font-bold uppercase tracking-wider">Petugas</th>
-                  <th class="px-4 py-3.5 font-bold uppercase tracking-wider">Status</th>
-                  <th class="px-4 py-3.5 text-center font-bold uppercase tracking-wider">Aksi</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${transactions.length === 0 ? `
-                  <tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Belum ada transaksi pengambilan.</td></tr>
-                ` : transactions.map((t) => `
-                  <tr class="hover:bg-red-50/40 even:bg-slate-50/50 transition-colors">
-                    <td class="px-4 py-3 font-mono font-bold text-[#e11d2a]">${esc(t.nomor_transaksi)}</td>
-                    <td class="px-4 py-3 whitespace-nowrap text-slate-600">${esc(t.tanggal_pengambilan)}</td>
-                    <td class="px-4 py-3 font-semibold text-slate-900">${esc(t.nama_pengambil)}</td>
-                    <td class="px-4 py-3 font-mono text-slate-600">${esc(t.nomor_hp)}</td>
-                    <td class="px-4 py-3 font-bold text-slate-800">${esc(t.jumlah_sertifikat)} Sertifikat</td>
-                    <td class="px-4 py-3 text-slate-700">${esc(t.jenis_pengambilan)}</td>
-                    <td class="px-4 py-3 text-slate-600">${esc(t.nama_petugas || '-')}</td>
-                    <td class="px-4 py-3">
-                      <span class="px-2.5 py-1 rounded-full font-bold text-[10px] ${trxStatusClass(t.status_transaksi)}" title="${esc(t.alasan_batal || '')}">${esc(t.status_transaksi)}</span>
-                    </td>
-                    <td class="px-4 py-3 text-center whitespace-nowrap space-x-1.5">
-                      <button onclick="viewTransactionReceipt(${Number(t.id)})" class="px-3 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-full text-xs font-bold">
-                        Bukti
-                      </button>
-                      ${currentUser.role === 'ADMIN' && (t.status_transaksi === 'SELESAI' || t.status_transaksi === 'TERTUNDA') ? `
-                        <button onclick="showCancelBox(${Number(t.id)})" class="px-3 py-1 bg-[#e11d2a] hover:bg-red-700 text-white rounded-full text-xs font-bold">
-                          Batalkan
-                        </button>
-                      ` : ''}
-                      ${currentUser.role === 'ADMIN' && t.status_transaksi === 'SELESAI' && t.server ? `
-                        <button onclick="showCancelItemBox(${Number(t.id)})" class="px-3 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded-full text-xs font-bold">
-                          Batal per Siswa
-                        </button>
-                      ` : ''}
-                      ${(t.batal || []).length ? `<span class="block mt-1 text-[10px] font-bold text-amber-700">${t.batal.length} siswa dibatalkan</span>` : ''}
-                    </td>
+          <div id="trx-summary" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+          <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200/80 grid grid-cols-1 md:grid-cols-4 gap-3">
+            <input id="trx-q" type="text" value="${esc(trxFilter.q)}" placeholder="Cari no transaksi / pengambil / HP / instansi / petugas / no sertifikat..." class="md:col-span-2 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none" />
+            <select id="trx-status" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+              <option value="" ${trxFilter.status === '' ? 'selected' : ''}>Semua status</option>
+              <option value="SELESAI" ${trxFilter.status === 'SELESAI' ? 'selected' : ''}>Selesai</option>
+              <option value="TERTUNDA" ${trxFilter.status === 'TERTUNDA' ? 'selected' : ''}>Tertunda (belum terkirim)</option>
+              <option value="DIBATALKAN" ${trxFilter.status === 'DIBATALKAN' ? 'selected' : ''}>Dibatalkan</option>
+              <option value="DITOLAK" ${trxFilter.status === 'DITOLAK' ? 'selected' : ''}>Ditolak server</option>
+            </select>
+            <select id="trx-milik" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+              <option value="" ${trxFilter.milik === '' ? 'selected' : ''}>Dicatat oleh: semua petugas</option>
+              <option value="SAYA" ${trxFilter.milik === 'SAYA' ? 'selected' : ''}>Dicatat oleh: akun saya</option>
+            </select>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
+            <div id="trx-cards" class="md:hidden divide-y divide-slate-100"></div>
+            <div class="hidden md:block overflow-x-auto js-scroll-x">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-900 text-white border-b-4 border-[#e11d2a]">
+                  <tr>
+                    <th class="px-4 py-3.5 font-bold uppercase tracking-wider">Nomor Transaksi</th>
+                    <th class="px-4 py-3.5 font-bold uppercase tracking-wider">Tanggal</th>
+                    <th class="px-4 py-3.5 font-bold uppercase tracking-wider">Pengambil</th>
+                    <th class="px-4 py-3.5 font-bold uppercase tracking-wider">Jumlah</th>
+                    <th class="px-4 py-3.5 font-bold uppercase tracking-wider">Jenis</th>
+                    <th class="px-4 py-3.5 font-bold uppercase tracking-wider">Petugas</th>
+                    <th class="px-4 py-3.5 font-bold uppercase tracking-wider">Status</th>
+                    <th class="px-4 py-3.5 text-center font-bold uppercase tracking-wider">Aksi</th>
                   </tr>
-                `).join('')}
-              </tbody>
-            </table>
+                </thead>
+                <tbody id="trx-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+            <div id="trx-pag" class="px-4 sm:px-5 py-3 bg-slate-50/80 border-t border-slate-200/80"></div>
           </div>
-
-          <div id="cancel-trx-box"></div>
         </div>
       `;
+      let timer = null;
+      document.getElementById('trx-q').addEventListener('input', (e) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => { trxFilter.q = e.target.value.trim(); pgReset('trx'); renderTransactionsTable(); }, 250);
+      });
+      document.getElementById('trx-status').addEventListener('change', (e) => { trxFilter.status = e.target.value; pgReset('trx'); renderTransactionsTable(); });
+      document.getElementById('trx-milik').addEventListener('change', (e) => { trxFilter.milik = e.target.value; pgReset('trx'); renderTransactionsTable(); });
+      renderTransactionsTable();
+    }
+
+    async function trxReload(btn) {
+      if (btn) btn.disabled = true;
+      await syncFromServer({ render: false });
+      if (btn) btn.disabled = false;
+      if (currentPage === 'transactions') renderTransactionsTable();
+      showToast(serverOnline === false ? 'Server tidak terjangkau. Menampilkan data terakhir di perangkat ini.' : 'Data transaksi terbaru dari server sudah dimuat.', serverOnline === false ? 'warning' : 'success');
+    }
+
+    function renderTransactionsTable() {
+      const tbody = document.getElementById('trx-tbody');
+      if (!tbody) return;
+      const user = getCurrentUser();
+      const all = [...getDB(DB_KEYS.TRANSACTIONS)].sort((a, b) =>
+        String(b.tanggal_pengambilan || '').localeCompare(String(a.tanggal_pengambilan || '')) || (Number(b.id) || 0) - (Number(a.id) || 0)
+      );
+      const me = normNama(user && user.nama);
+      const cnt = { SELESAI: 0, TERTUNDA: 0, DIBATALKAN: 0, saya: 0 };
+      all.forEach((t) => {
+        if (cnt[t.status_transaksi] !== undefined) cnt[t.status_transaksi]++;
+        if (normNama(t.nama_petugas) === me) cnt.saya++;
+      });
+      const sum = document.getElementById('trx-summary');
+      if (sum) {
+        const card = (label, val, cls) => `<div class="p-4 rounded-2xl border ${cls}"><span class="block text-[10px] font-bold uppercase opacity-80">${label}</span><strong class="text-2xl font-black">${val.toLocaleString('id-ID')}</strong></div>`;
+        sum.innerHTML = card('Transaksi selesai', cnt.SELESAI, 'bg-emerald-50 border-emerald-200 text-emerald-800') +
+          card('Dicatat akun saya', cnt.saya, 'bg-white border-slate-200/80 text-slate-900') +
+          card('Dibatalkan', cnt.DIBATALKAN, 'bg-rose-50 border-rose-200 text-rose-800') +
+          card('Tertunda (belum terkirim)', cnt.TERTUNDA, cnt.TERTUNDA ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-white border-slate-200/80 text-slate-500');
+      }
+
+      const q = trxFilter.q.toLowerCase();
+      const rows = all.filter((t) => {
+        if (trxFilter.status && t.status_transaksi !== trxFilter.status) return false;
+        if (trxFilter.milik === 'SAYA' && normNama(t.nama_petugas) !== me) return false;
+        if (!q) return true;
+        return [t.nomor_transaksi, t.nama_pengambil, t.nomor_hp, t.nama_instansi, t.nama_petugas, t.tanggal_pengambilan].some((v) => String(v || '').toLowerCase().includes(q)) ||
+          trxCerts(t).some((c) => String(c).toLowerCase().includes(q));
+      });
+      const p = pgSlice('trx', rows);
+      tbody.innerHTML = p.total === 0
+        ? `<tr><td colspan="8" class="px-4 py-10 text-center text-slate-400">${all.length ? 'Tidak ada transaksi yang sesuai saringan.' : 'Belum ada transaksi pengambilan.'}</td></tr>`
+        : p.rows.map((t) => {
+          const bisa = canCancelTrx(t, user);
+          const aktif = t.status_transaksi === 'SELESAI' || t.status_transaksi === 'TERTUNDA';
+          return `
+          <tr class="hover:bg-red-50/40 even:bg-slate-50/50">
+            <td class="px-4 py-3 font-mono font-bold text-[#e11d2a] whitespace-nowrap">${esc(t.nomor_transaksi)}</td>
+            <td class="px-4 py-3 whitespace-nowrap text-slate-600">${esc(t.tanggal_pengambilan)}</td>
+            <td class="px-4 py-3 min-w-[160px]"><span class="font-semibold text-slate-900">${esc(t.nama_pengambil)}</span><span class="block text-[10px] text-slate-500 font-mono">${esc(t.nomor_hp)}</span><span class="block text-[10px] text-slate-400">${esc(t.nama_instansi || '-')}</span></td>
+            <td class="px-4 py-3 font-bold text-slate-800 whitespace-nowrap">${esc(t.jumlah_sertifikat)} sertifikat</td>
+            <td class="px-4 py-3 text-slate-700">${esc(t.jenis_pengambilan)}</td>
+            <td class="px-4 py-3 text-slate-600 min-w-[120px]">${esc(t.nama_petugas || '-')}${normNama(t.nama_petugas) === me ? '<span class="block w-fit mt-0.5 px-1.5 py-0.5 rounded bg-slate-900 text-white text-[9px] font-bold">AKUN SAYA</span>' : ''}</td>
+            <td class="px-4 py-3">
+              <span class="px-2.5 py-1 rounded-full font-bold text-[10px] whitespace-nowrap ${trxStatusClass(t.status_transaksi)}">${esc(t.status_transaksi)}</span>
+              ${t.alasan_batal ? `<span class="block mt-1 text-[10px] text-rose-700 max-w-[180px]">${esc(t.alasan_batal)}</span>` : ''}
+              ${(t.batal || []).length ? `<span class="block mt-1 text-[10px] font-bold text-amber-700">${t.batal.length} siswa dibatalkan</span>` : ''}
+            </td>
+            <td class="px-4 py-3">
+              <div class="flex flex-wrap justify-center gap-1.5 min-w-[150px]">
+                <button onclick="viewTransactionReceipt(${Number(t.id)})" class="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-full text-[11px] font-bold"><i data-lucide="file-text" class="w-3.5 h-3.5"></i>Bukti</button>
+                ${bisa && aktif ? `<button onclick="showCancelBox(${Number(t.id)})" class="inline-flex items-center gap-1 px-3 py-1.5 bg-[#e11d2a] hover:bg-red-700 text-white rounded-full text-[11px] font-bold"><i data-lucide="x-circle" class="w-3.5 h-3.5"></i>Batalkan</button>` : ''}
+                ${bisa && t.status_transaksi === 'SELESAI' && t.server && trxCerts(t).length > 1 ? `<button onclick="showCancelItemBox(${Number(t.id)})" class="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-full text-[11px] font-bold"><i data-lucide="user-x" class="w-3.5 h-3.5"></i>Per Siswa</button>` : ''}
+              </div>
+            </td>
+          </tr>`;
+        }).join('');
+      const cards = document.getElementById('trx-cards');
+      if (cards) {
+        cards.innerHTML = p.total === 0
+          ? `<p class="px-4 py-10 text-center text-sm text-slate-400">${all.length ? 'Tidak ada transaksi yang sesuai saringan.' : 'Belum ada transaksi pengambilan.'}</p>`
+          : p.rows.map((t) => {
+            const bisa = canCancelTrx(t, user);
+            const aktif = t.status_transaksi === 'SELESAI' || t.status_transaksi === 'TERTUNDA';
+            return `
+            <div class="p-4 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="font-mono text-[11px] font-bold text-[#e11d2a] truncate">${esc(t.nomor_transaksi)}</p>
+                  <p class="font-bold text-slate-900 truncate">${esc(t.nama_pengambil)}</p>
+                  <p class="text-[11px] text-slate-500 truncate"><span class="font-mono">${esc(t.nomor_hp)}</span> · ${esc(t.nama_instansi || '-')}</p>
+                </div>
+                <span class="shrink-0 px-2.5 py-1 rounded-full font-bold text-[10px] ${trxStatusClass(t.status_transaksi)}">${esc(t.status_transaksi)}</span>
+              </div>
+              <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600">
+                <span class="inline-flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>${esc(String(t.tanggal_pengambilan).slice(0, 16))}</span>
+                <span class="inline-flex items-center gap-1"><i data-lucide="award" class="w-3.5 h-3.5 text-slate-400"></i><strong>${esc(t.jumlah_sertifikat)}</strong> sertifikat · ${esc(t.jenis_pengambilan)}</span>
+                <span class="inline-flex items-center gap-1"><i data-lucide="user" class="w-3.5 h-3.5 text-slate-400"></i>${esc(t.nama_petugas || '-')}${normNama(t.nama_petugas) === me ? ' <strong class="text-slate-900">(saya)</strong>' : ''}</span>
+              </div>
+              ${t.alasan_batal ? `<p class="text-[11px] text-rose-700 bg-rose-50 rounded-lg px-2.5 py-1.5">Alasan: ${esc(t.alasan_batal)}</p>` : ''}
+              ${(t.batal || []).length ? `<p class="text-[11px] font-bold text-amber-700">${t.batal.length} siswa dibatalkan</p>` : ''}
+              <div class="grid ${bisa && aktif ? (t.status_transaksi === 'SELESAI' && t.server && trxCerts(t).length > 1 ? 'grid-cols-3' : 'grid-cols-2') : 'grid-cols-1'} gap-2 pt-1">
+                <button onclick="viewTransactionReceipt(${Number(t.id)})" class="inline-flex items-center justify-center gap-1.5 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold"><i data-lucide="file-text" class="w-4 h-4"></i>Bukti</button>
+                ${bisa && aktif ? `<button onclick="showCancelBox(${Number(t.id)})" class="inline-flex items-center justify-center gap-1.5 py-2.5 bg-[#e11d2a] text-white rounded-xl text-xs font-bold"><i data-lucide="x-circle" class="w-4 h-4"></i>Batalkan</button>` : ''}
+                ${bisa && t.status_transaksi === 'SELESAI' && t.server && trxCerts(t).length > 1 ? `<button onclick="showCancelItemBox(${Number(t.id)})" class="inline-flex items-center justify-center gap-1.5 py-2.5 bg-amber-500 text-white rounded-xl text-xs font-bold"><i data-lucide="user-x" class="w-4 h-4"></i>Per Siswa</button>` : ''}
+              </div>
+            </div>`;
+          }).join('');
+      }
+      const pag = document.getElementById('trx-pag');
+      if (pag) pag.innerHTML = pgBar('trx', p, 'renderTransactionsTable', 'transaksi');
+      lucide.createIcons();
     }
 
     function viewTransactionReceipt(trxId) {
@@ -3475,146 +3966,198 @@
       });
     }
 
+    // ---------- Pembatalan transaksi: pop-up di tengah layar (di HP: lembar dari bawah) ----------
+    function trxSummaryHtml(trx) {
+      const byCert = new Map(getDB(DB_KEYS.STUDENTS).map((s) => [String(s.nomor_sertifikat).trim(), s]));
+      const certs = trxCerts(trx);
+      const list = certs.slice(0, 8).map((c) => {
+        const s = byCert.get(String(c).trim()) || {};
+        return `<li class="flex justify-between gap-2"><span class="font-mono font-bold text-[#e11d2a]">${esc(c)}</span><span class="truncate text-right">${esc(s.nama_siswa || '-')}</span></li>`;
+      }).join('');
+      return `
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+          <div class="flex flex-wrap justify-between gap-2"><span class="text-slate-500">No. Transaksi</span><strong class="font-mono text-slate-900">${esc(trx.nomor_transaksi)}</strong></div>
+          <div class="flex flex-wrap justify-between gap-2"><span class="text-slate-500">Pengambil</span><strong class="text-slate-900 text-right">${esc(trx.nama_pengambil)} · ${esc(trx.nomor_hp)}</strong></div>
+          <div class="flex flex-wrap justify-between gap-2"><span class="text-slate-500">Tanggal</span><strong class="text-slate-900">${esc(trx.tanggal_pengambilan)}</strong></div>
+          <div class="flex flex-wrap justify-between gap-2"><span class="text-slate-500">Petugas</span><strong class="text-slate-900">${esc(trx.nama_petugas || '-')}</strong></div>
+          ${certs.length ? `<ul class="pt-2 mt-1 border-t border-slate-200 space-y-1">${list}</ul>${certs.length > 8 ? `<p class="text-[11px] text-slate-500">+ ${certs.length - 8} sertifikat lainnya</p>` : ''}` : ''}
+        </div>`;
+    }
+
+    const ALASAN_CEPAT = ['Salah input siswa', 'Salah input pengambil', 'Transaksi dobel', 'Sertifikat belum diserahkan'];
+    function alasanFieldHtml(id) {
+      return `
+        <label class="block">
+          <span class="block text-xs font-bold text-slate-800 mb-1.5">Alasan pembatalan <span class="text-[#e11d2a]">*</span> <span class="font-normal text-slate-400">(minimal 4 karakter)</span></span>
+          <textarea id="${id}" rows="2" maxlength="300" placeholder="Tulis alasan pembatalan..." class="${DLG_INPUT} resize-none"></textarea>
+        </label>
+        <div class="flex flex-wrap gap-1.5">${ALASAN_CEPAT.map((a) => `<button type="button" onclick="document.getElementById('${id}').value=this.textContent; document.getElementById('${id}').focus()" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700">${esc(a)}</button>`).join('')}</div>`;
+    }
+
     function showCancelBox(trxId) {
       const trx = getDB(DB_KEYS.TRANSACTIONS).find((t) => t.id === trxId);
       if (!trx) return;
-      const box = document.getElementById('cancel-trx-box');
-      box.innerHTML = `
-        <div class="bg-rose-50 border border-rose-300 p-5 rounded-2xl space-y-3 max-w-xl">
-          <h3 class="font-bold text-rose-900">Pembatalan Transaksi ${esc(trx.nomor_transaksi)}</h3>
-          <p class="text-xs text-rose-700">Status semua sertifikat dalam transaksi ini akan dikembalikan menjadi <strong>BELUM DIAMBIL</strong>.</p>
-          <input type="text" id="cancel-reason-input" placeholder="Wajib isi alasan pembatalan..." class="w-full px-3.5 py-2.5 border border-rose-300 rounded-xl text-sm bg-white" />
-          <div class="flex gap-2">
-            <button id="cancel-confirm-btn" onclick="executeCancelTransaction(${Number(trx.id)})" class="px-5 py-2 bg-[#e11d2a] hover:bg-red-700 text-white rounded-full text-xs font-bold">Konfirmasi Batalkan</button>
-            <button onclick="document.getElementById('cancel-trx-box').innerHTML=''" class="px-5 py-2 bg-slate-200 text-slate-800 rounded-full text-xs font-bold">Tutup</button>
-          </div>
-        </div>
-      `;
+      const user = getCurrentUser();
+      if (!canCancelTrx(trx, user)) {
+        showToast('Transaksi ini dicatat oleh petugas lain. Hubungi ADMIN untuk membatalkannya.', 'warning', 8000);
+        return;
+      }
+      openDialog({
+        title: 'Batalkan Transaksi?',
+        subtitle: `${esc(trx.jumlah_sertifikat)} sertifikat akan dikembalikan menjadi <strong>BELUM DIAMBIL</strong>.`,
+        tone: 'danger',
+        icon: 'x-circle',
+        body: `<div class="space-y-3.5">${trxSummaryHtml(trx)}${alasanFieldHtml('cancel-reason-input')}</div>`,
+        actions: [
+          { label: 'Tidak Jadi', kind: 'secondary' },
+          { label: 'Ya, Batalkan Transaksi', kind: 'primary', onClick: (d) => executeCancelTransaction(trx.id, d) }
+        ]
+      });
     }
 
-    // ---------- Batal per siswa (khusus Admin, harus tersambung ke server) ----------
+    // ---------- Batal per siswa (harus tersambung ke server) ----------
     function showCancelItemBox(trxId) {
       const trx = getDB(DB_KEYS.TRANSACTIONS).find((t) => t.id === trxId);
       if (!trx) return;
+      const user = getCurrentUser();
+      if (!canCancelTrx(trx, user)) {
+        showToast('Transaksi ini dicatat oleh petugas lain. Hubungi ADMIN untuk membatalkannya.', 'warning', 8000);
+        return;
+      }
       const byCert = new Map(getDB(DB_KEYS.STUDENTS).map((s) => [String(s.nomor_sertifikat).trim(), s]));
       const certs = trxCerts(trx);
-      const box = document.getElementById('cancel-trx-box');
-      box.innerHTML = `
-        <div class="bg-amber-50 border border-amber-300 p-5 rounded-2xl space-y-3 max-w-3xl">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <h3 class="font-bold text-amber-900">Batal per Siswa — ${esc(trx.nomor_transaksi)}</h3>
-              <p class="text-xs text-amber-800">Hanya siswa yang dipilih yang dikembalikan menjadi <strong>BELUM DIAMBIL</strong>. Siswa lain di transaksi ini tetap tercatat diambil. Bila semua siswa dibatalkan, seluruh transaksi ikut dibatalkan.</p>
+      openDialog({
+        title: 'Batal per Siswa',
+        subtitle: `${esc(trx.nomor_transaksi)} · ${esc(trx.nama_pengambil)}`,
+        tone: 'warning',
+        icon: 'user-x',
+        size: 'max-w-2xl',
+        body: `
+          <div class="space-y-3.5">
+            <p class="text-xs text-slate-600">Hanya siswa yang dicentang yang dikembalikan menjadi <strong>BELUM DIAMBIL</strong>. Siswa lain tetap tercatat diambil. Bila semua siswa dibatalkan, seluruh transaksi ikut dibatalkan.</p>
+            ${alasanFieldHtml('cancel-item-reason')}
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label class="inline-flex items-center gap-2 font-bold text-slate-700"><input type="checkbox" id="ci-all" class="w-4 h-4 accent-[#e11d2a]" onchange="document.querySelectorAll('.ci-cert').forEach((c) => { c.checked = this.checked; }); ciCount()" /> Pilih semua</label>
+              <span id="ci-count" class="font-bold text-[#e11d2a]">0 dipilih</span>
             </div>
-            <button onclick="document.getElementById('cancel-trx-box').innerHTML=''" class="px-3 py-1 bg-slate-200 text-slate-800 rounded-full text-xs font-bold">Tutup</button>
-          </div>
-          <input type="text" id="cancel-item-reason" placeholder="Wajib isi alasan pembatalan..." class="w-full px-3.5 py-2.5 border border-amber-300 rounded-xl text-sm bg-white" />
-          <div class="bg-white rounded-xl border border-amber-200 overflow-x-auto">
-            <table class="w-full text-xs text-left">
-              <thead class="bg-amber-100 text-amber-900"><tr>
-                <th class="px-3 py-2">No</th><th class="px-3 py-2">No Sertifikat</th><th class="px-3 py-2">Nama Siswa</th><th class="px-3 py-2">Sekolah</th><th class="px-3 py-2 text-center">Aksi</th>
-              </tr></thead>
-              <tbody class="divide-y divide-amber-100">
-                ${certs.map((c, i) => {
-                  const s = byCert.get(c) || {};
-                  return `<tr>
-                    <td class="px-3 py-2 text-slate-500">${i + 1}</td>
-                    <td class="px-3 py-2 font-mono font-bold text-[#e11d2a]">${esc(c)}</td>
-                    <td class="px-3 py-2 font-semibold">${esc(s.nama_siswa || '-')}</td>
-                    <td class="px-3 py-2">${esc(s.nama_sekolah || '-')}</td>
-                    <td class="px-3 py-2 text-center"><button data-cert="${esc(c)}" onclick="executeCancelItem(${Number(trx.id)}, this.dataset.cert, this)" class="px-3 py-1 bg-[#e11d2a] hover:bg-red-700 text-white rounded-full text-[11px] font-bold whitespace-nowrap">Batalkan siswa ini</button></td>
-                  </tr>`;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-          ${(trx.batal || []).length ? `
-            <div class="text-xs text-amber-900">
-              <p class="font-bold mb-1">Sudah dibatalkan sebelumnya:</p>
-              <ul class="list-disc pl-5 space-y-0.5">${trx.batal.map((b) => `<li><span class="font-mono">${esc(b.nomor_sertifikat)}</span> ${esc(b.nama_siswa)} — ${esc(b.alasan)} (${esc(b.oleh)}, ${esc(String(b.waktu).slice(0, 16))})</li>`).join('')}</ul>
-            </div>` : ''}
-        </div>`;
-      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            <div class="border border-slate-200 rounded-2xl divide-y divide-slate-100 max-h-[38vh] overflow-y-auto">
+              ${certs.map((c, i) => {
+                const s = byCert.get(c) || {};
+                return `<label class="flex items-start gap-3 px-3.5 py-2.5 hover:bg-amber-50/60 cursor-pointer">
+                  <input type="checkbox" class="ci-cert mt-0.5 w-4 h-4 accent-[#e11d2a]" value="${esc(c)}" onchange="ciCount()" />
+                  <span class="text-slate-400 text-xs w-5 shrink-0">${i + 1}</span>
+                  <span class="flex-1 min-w-0"><span class="font-mono text-xs font-bold text-[#e11d2a]">${esc(c)}</span><span class="block text-sm font-semibold text-slate-900 truncate">${esc(s.nama_siswa || '-')}</span><span class="block text-[11px] text-slate-500 truncate">${esc(s.nama_sekolah || '-')}</span></span>
+                </label>`;
+              }).join('')}
+            </div>
+            ${(trx.batal || []).length ? `
+              <div class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-2xl p-3">
+                <p class="font-bold mb-1">Sudah dibatalkan sebelumnya:</p>
+                <ul class="list-disc pl-5 space-y-0.5">${trx.batal.map((b) => `<li><span class="font-mono">${esc(b.nomor_sertifikat)}</span> ${esc(b.nama_siswa)} — ${esc(b.alasan)} (${esc(b.oleh)}, ${esc(String(b.waktu).slice(0, 16))})</li>`).join('')}</ul>
+              </div>` : ''}
+          </div>`,
+        actions: [
+          { label: 'Tutup', kind: 'secondary' },
+          { label: 'Batalkan yang Dipilih', kind: 'primary', onClick: (d) => executeCancelItems(trx.id, d) }
+        ]
+      });
+      ciCount();
     }
 
-    async function executeCancelItem(trxId, cert, btn) {
-      const reason = (document.getElementById('cancel-item-reason')?.value || '').trim();
-      if (reason.length < 4) {
-        showToast('Alasan pembatalan wajib diisi minimal 4 karakter.', 'error');
-        document.getElementById('cancel-item-reason')?.focus();
-        return;
-      }
-      if (cancelInFlight) return;
+    function ciCount() {
+      const n = document.querySelectorAll('.ci-cert:checked').length;
+      const el = document.getElementById('ci-count');
+      if (el) el.textContent = `${n} dipilih`;
+    }
+
+    async function executeCancelItems(trxId, d) {
+      const reason = (d.$('#cancel-item-reason')?.value || '').trim();
+      const picked = [...d.el.querySelectorAll('.ci-cert:checked')].map((c) => c.value);
+      if (!picked.length) { d.message('Centang minimal satu siswa yang akan dibatalkan.'); return false; }
+      if (reason.length < 4) { d.message('Alasan pembatalan wajib diisi minimal 4 karakter.'); d.$('#cancel-item-reason')?.focus(); return false; }
+      if (cancelInFlight) return false;
       const user = getCurrentUser();
-      if (!user || !user.token) { handleAuthError(); return; }
+      if (!user || !user.token) { d.close(); handleAuthError(); return false; }
       const trx = getDB(DB_KEYS.TRANSACTIONS).find((t) => t.id === trxId);
-      if (!trx) return;
-      const st = getDB(DB_KEYS.STUDENTS).find((s) => String(s.nomor_sertifikat).trim() === cert);
-      if (!confirm(`Batalkan pengambilan ${cert} (${st ? st.nama_siswa : '-'}) dari transaksi ${trx.nomor_transaksi}?`)) return;
-      if (btn) { btn.disabled = true; btn.textContent = 'Memproses...'; }
+      if (!trx) return true;
+      d.message('');
       cancelInFlight = true;
-      let res = null;
-      try {
-        res = await apiPost({ action: 'cancel_item', token: user.token, nomor_transaksi: trx.nomor_transaksi, nomor_sertifikat: cert, alasan: reason });
-      } catch (err) {
-        if (!(err instanceof NetworkError)) { cancelInFlight = false; throw err; }
+      d.busy(true, `Membatalkan 0/${picked.length}...`);
+      const done = [];
+      const tetap = [];
+      let seluruh = false;
+      let error = '';
+      for (let i = 0; i < picked.length; i++) {
+        const cert = picked[i];
+        d.busy(true, `Membatalkan ${i + 1}/${picked.length}...`);
+        let res = null;
+        try {
+          res = await apiPost({ action: 'cancel_item', token: user.token, nomor_transaksi: trx.nomor_transaksi, nomor_sertifikat: cert, alasan: reason });
+        } catch (err) {
+          if (!(err instanceof NetworkError)) { cancelInFlight = false; d.busy(false); throw err; }
+        }
+        if (!res) { setOnlineState(false); error = 'Server tidak terjangkau. Batal per siswa harus tersambung ke internet; coba lagi nanti.'; break; }
+        setOnlineState(true);
+        if (res.code === 'AUTH') { cancelInFlight = false; d.close(); handleAuthError(); return false; }
+        if (!res.ok) { error = `Gagal membatalkan ${cert}: ${res.error || 'kesalahan server'}`; break; }
+        upsertServerTransactions([res.transaction]);
+        const keep = new Set((res.tetap_sudah || []).map((c) => String(c).trim()));
+        if (res.seluruh) { seluruh = true; setStudentStatuses(trxCerts(trx), (c) => (keep.has(c) ? 'SUDAH DIAMBIL' : 'BELUM DIAMBIL')); }
+        else setStudentStatuses([cert], () => (keep.has(cert) ? 'SUDAH DIAMBIL' : 'BELUM DIAMBIL'));
+        keep.forEach((c) => tetap.push(c));
+        done.push(cert);
+        if (seluruh) break;
       }
       cancelInFlight = false;
-      if (!res) {
-        setOnlineState(false);
-        showToast('Server tidak terjangkau. Batal per siswa harus tersambung ke internet; coba lagi nanti.', 'error', 10000);
-        if (btn) { btn.disabled = false; btn.textContent = 'Batalkan siswa ini'; }
-        return;
+      d.busy(false);
+      if (done.length) {
+        addAuditLog(user.id, 'BATAL_SISWA', `Membatalkan ${done.join(', ')} dari transaksi ${trx.nomor_transaksi}. Alasan: ${reason}`);
+        showToast(seluruh
+          ? `Semua siswa dibatalkan, sehingga transaksi ${trx.nomor_transaksi} dibatalkan seluruhnya.`
+          : `${done.length} siswa dibatalkan dari transaksi ${trx.nomor_transaksi}.`, 'success', 8000);
+        if (tetap.length) showToast(`${tetap.join(', ')} tetap SUDAH DIAMBIL karena juga tercatat di transaksi lain.`, 'warning', 12000);
+        if (currentPage === 'transactions') renderTransactionsTable();
       }
-      setOnlineState(true);
-      if (res.code === 'AUTH') { handleAuthError(); return; }
-      if (!res.ok) {
-        showToast(`Gagal: ${res.error || 'kesalahan server'}`, 'error', 10000);
-        if (btn) { btn.disabled = false; btn.textContent = 'Batalkan siswa ini'; }
-        return;
+      if (error) {
+        d.message(done.length ? `${done.length} siswa sudah dibatalkan. ${error}` : error);
+        // tandai yang sudah berhasil supaya tidak dikirim ulang
+        done.forEach((c) => { const box = d.el.querySelector(`.ci-cert[value="${CSS.escape(c)}"]`); if (box) { box.checked = false; box.disabled = true; box.closest('label').classList.add('opacity-40', 'line-through'); } });
+        ciCount();
+        return false;
       }
-      upsertServerTransactions([res.transaction]);
-      const keep = new Set((res.tetap_sudah || []).map((c) => String(c).trim()));
-      if (res.seluruh) setStudentStatuses(trxCerts(trx), (c) => (keep.has(c) ? 'SUDAH DIAMBIL' : 'BELUM DIAMBIL'));
-      else setStudentStatuses([cert], () => (keep.has(cert) ? 'SUDAH DIAMBIL' : 'BELUM DIAMBIL'));
-      addAuditLog(user.id, 'BATAL_SISWA', `Membatalkan ${cert} dari transaksi ${trx.nomor_transaksi}. Alasan: ${reason}`);
-      showToast(res.seluruh
-        ? `Siswa terakhir dibatalkan, sehingga transaksi ${trx.nomor_transaksi} dibatalkan seluruhnya.`
-        : `${cert} dibatalkan dari transaksi ${trx.nomor_transaksi}.`, 'success', 8000);
-      if (keep.size) showToast(`${cert} tetap SUDAH DIAMBIL karena juga tercatat di transaksi lain.`, 'warning', 12000);
-      navigateTo('transactions');
-      const t2 = getDB(DB_KEYS.TRANSACTIONS).find((t) => t.nomor_transaksi === trx.nomor_transaksi);
-      if (t2 && t2.status_transaksi === 'SELESAI') {
-        showCancelItemBox(t2.id);
-        const r = document.getElementById('cancel-item-reason');
-        if (r) r.value = reason;
-      }
+      return true;
     }
 
     let cancelInFlight = false;
 
-    async function executeCancelTransaction(trxId) {
-      const reason = document.getElementById('cancel-reason-input').value.trim();
+    async function executeCancelTransaction(trxId, d) {
+      const reason = (d.$('#cancel-reason-input')?.value || '').trim();
       if (reason.length < 4) {
-        showToast('Alasan pembatalan wajib diisi minimal 4 karakter.', 'error');
-        return;
+        d.message('Alasan pembatalan wajib diisi minimal 4 karakter.');
+        d.$('#cancel-reason-input')?.focus();
+        return false;
       }
-      if (cancelInFlight) return;
+      if (cancelInFlight) return false;
       const user = getCurrentUser();
       if (!user || !user.token) {
+        d.close();
         handleAuthError();
-        return;
+        return false;
       }
 
       const trxs = getDB(DB_KEYS.TRANSACTIONS);
       const trx = trxs.find((t) => t.id === trxId);
-      if (!trx || (trx.status_transaksi !== 'SELESAI' && trx.status_transaksi !== 'TERTUNDA')) return;
+      if (!trx || (trx.status_transaksi !== 'SELESAI' && trx.status_transaksi !== 'TERTUNDA')) {
+        showToast('Transaksi ini sudah tidak aktif (mungkin sudah dibatalkan di perangkat lain).', 'warning');
+        if (currentPage === 'transactions') renderTransactionsTable();
+        return true;
+      }
 
       // Transaksi sementara yang belum pernah terkirim: cukup dibatalkan di perangkat ini.
       if (trx.status_transaksi === 'TERTUNDA') {
         if (flushing) {
-          showToast('Transaksi ini sedang dikirim ke server. Coba lagi beberapa detik lagi.', 'warning');
-          return;
+          d.message('Transaksi ini sedang dikirim ke server. Coba lagi beberapa detik lagi.', 'warning');
+          return false;
         }
         const q = getQueue();
         if (q.some((op) => op.type === 'pickup' && op.client_ref === trx.client_ref)) {
@@ -3626,20 +4169,18 @@
           rebuildDetails();
           addAuditLog(user.id, 'BATAL_TRANSAKSI', `Membatalkan transaksi sementara ${trx.nomor_transaksi} (belum terkirim). Alasan: ${reason}`);
           showToast(`Transaksi sementara ${trx.nomor_transaksi} dibatalkan (belum pernah terkirim ke server).`, 'success');
-          navigateTo('transactions');
-          return;
+          if (currentPage === 'transactions') renderTransactionsTable();
+          return true;
         }
+        d.busy(true, 'Memeriksa server...');
         await syncFromServer({ render: false });
-        showToast('Data transaksi diperbarui dari server. Silakan ulangi pembatalan.', 'warning');
-        navigateTo('transactions');
-        return;
+        d.busy(false);
+        d.message('Data transaksi baru saja diperbarui dari server. Periksa lalu tekan Batalkan lagi.', 'warning');
+        if (currentPage === 'transactions') renderTransactionsTable();
+        return false;
       }
 
-      const btn = document.getElementById('cancel-confirm-btn');
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Memproses di server...';
-      }
+      d.busy(true, 'Memproses di server...');
       cancelInFlight = true;
       const req = { action: 'cancel', client_ref: newClientRef(), nomor_transaksi: trx.nomor_transaksi, alasan: reason };
       let res = null;
@@ -3648,10 +4189,12 @@
       } catch (err) {
         if (!(err instanceof NetworkError)) {
           cancelInFlight = false;
+          d.busy(false);
           throw err;
         }
       }
       cancelInFlight = false;
+      d.busy(false);
 
       if (!res) {
         setOnlineState(false);
@@ -3662,33 +4205,31 @@
         setStudentStatuses(trxCerts(trx), () => 'BELUM DIAMBIL');
         rebuildDetails();
         showToast('Server tidak terjangkau. Pembatalan disimpan dan akan dikirim otomatis.', 'warning', 10000);
-        navigateTo('transactions');
-        return;
+        if (currentPage === 'transactions') renderTransactionsTable();
+        return true;
       }
 
       setOnlineState(true);
       if (res.code === 'AUTH') {
+        d.close();
         handleAuthError();
-        return;
+        return false;
       }
       if (!res.ok) {
-        showToast(`Pembatalan gagal: ${res.error || 'kesalahan server'}`, 'error', 10000);
-        if (btn && document.body.contains(btn)) {
-          btn.disabled = false;
-          btn.textContent = 'Konfirmasi Batalkan';
-        }
-        return;
+        d.message(`Pembatalan gagal: ${res.error || 'kesalahan server'}`);
+        return false;
       }
 
       upsertServerTransactions([res.transaction]);
       const keep = new Set((res.tetap_sudah || []).map((c) => String(c).trim()));
       setStudentStatuses(trxCerts(trx), (c) => (keep.has(c) ? 'SUDAH DIAMBIL' : 'BELUM DIAMBIL'));
       addAuditLog(user.id, 'BATAL_TRANSAKSI', `Membatalkan transaksi ${trx.nomor_transaksi}. Alasan: ${reason}`);
-      showToast(`Transaksi ${trx.nomor_transaksi} berhasil dibatalkan.`, 'success');
+      showToast(`Transaksi ${trx.nomor_transaksi} berhasil dibatalkan. Semua perangkat akan melihat perubahan ini.`, 'success', 7000);
       if (keep.size) {
         showToast(`${keep.size} sertifikat tetap SUDAH DIAMBIL karena juga tercatat di transaksi lain: ${[...keep].join(', ')}`, 'warning', 15000);
       }
-      navigateTo('transactions');
+      if (currentPage === 'transactions') renderTransactionsTable();
+      return true;
     }
 
     // =========================================================================
@@ -3814,7 +4355,7 @@
       document.getElementById('import-mapping-area').innerHTML = `
         <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200/80 space-y-4">
           <h2 class="font-bold text-slate-900 border-b border-slate-100 pb-3">Pemetaan Kolom Data (${importedRawRows.length} baris terbaca)</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             ${fields.map((f) => `
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">${f.label}</label>
@@ -4028,7 +4569,11 @@
             </div>
           </form>
 
-          <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-x-auto">
+          <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200/80">
+            <input id="users-q" type="text" oninput="pgReset('users'); renderUsersTable()" placeholder="Cari nama / username / role..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none" />
+          </div>
+          <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
+           <div class="overflow-x-auto js-scroll-x">
             <table class="w-full text-sm text-left">
               <thead class="bg-slate-900 text-white border-b-4 border-[#e11d2a]">
                 <tr>
@@ -4043,6 +4588,8 @@
                 <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400 text-xs">Memuat daftar akun dari server...</td></tr>
               </tbody>
             </table>
+           </div>
+           <div id="users-pag" class="px-4 sm:px-5 py-3 bg-slate-50/80 border-t border-slate-200/80"></div>
           </div>
         </div>
       `;
@@ -4138,32 +4685,64 @@
         return;
       }
       window.__serverUsers = res.users;
-      tbody.innerHTML = res.users.length === 0 ? row('Belum ada akun.') : res.users.map((u, i) => `
+      renderUsersTable();
+    }
+
+    function renderUsersTable() {
+      const user = getCurrentUser();
+      const tbody = document.getElementById('users-tbody');
+      if (!tbody || !user) return;
+      const list = window.__serverUsers || [];
+      const q = (document.getElementById('users-q')?.value || '').trim().toLowerCase();
+      const rows = list.map((u, i) => ({ u, i })).filter(({ u }) => !q || [u.nama, u.username, u.role].some((v) => String(v || '').toLowerCase().includes(q)));
+      const p = pgSlice('users', rows);
+      tbody.innerHTML = p.total === 0 ? `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400 text-xs">${list.length ? 'Tidak ada akun yang cocok.' : 'Belum ada akun.'}</td></tr>` : p.rows.map(({ u, i }) => `
         <tr class="even:bg-slate-50/50">
-          <td class="px-4 py-3 font-semibold text-slate-900">${esc(u.nama)}</td>
+          <td class="px-4 py-3 font-semibold text-slate-900 min-w-[150px]">${esc(u.nama)}</td>
           <td class="px-4 py-3 font-mono">${esc(u.username)}</td>
           <td class="px-4 py-3 font-extrabold text-[#e11d2a]">${esc(u.role)}</td>
-          <td class="px-4 py-3 text-xs text-slate-500">${esc(u.created_at)}</td>
+          <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${esc(u.created_at)}</td>
           <td class="px-4 py-3 text-center whitespace-nowrap space-x-1.5">
             <button onclick="resetUserPassword(${i})" class="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-full text-xs font-bold">Reset Password</button>
             ${u.username !== user.username ? `<button onclick="deleteUserAccount(${i})" class="px-3 py-1 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-full text-xs font-bold">Hapus</button>` : ''}
           </td>
         </tr>
       `).join('');
+      const pag = document.getElementById('users-pag');
+      if (pag) pag.innerHTML = pgBar('users', p, 'renderUsersTable', 'akun');
+      lucide.createIcons();
     }
 
-    async function resetUserPassword(i) {
+    function resetUserPassword(i) {
       const u = (window.__serverUsers || [])[i];
       if (!u) return;
-      const pw = prompt(`Password baru untuk ${u.username} (minimal 6 karakter):`);
-      if (!pw) return;
-      await adminUserRequest({ action: 'user_save', username: u.username, password: pw }, `Password ${u.username} berhasil direset.`);
+      openDialog({
+        title: 'Reset Password',
+        subtitle: `${esc(u.nama)} (@${esc(u.username)})`,
+        tone: 'warning',
+        icon: 'key-round',
+        body: `<label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">Password baru (minimal 6 karakter)</span><input type="text" id="dlg-reset-pw" class="${DLG_INPUT} font-mono" autocomplete="off" /></label>
+          <p class="text-[11px] text-slate-500 mt-2">Sampaikan password baru ini ke petugas yang bersangkutan.</p>`,
+        actions: [
+          { label: 'Batal', kind: 'secondary' },
+          {
+            label: 'Simpan Password', kind: 'primary', onClick: async (d) => {
+              const pw = d.$('#dlg-reset-pw').value;
+              if (pw.length < 6) { d.message('Password minimal 6 karakter.'); return false; }
+              d.busy(true, 'Menyimpan...');
+              const ok = await adminUserRequest({ action: 'user_save', username: u.username, password: pw }, `Password ${u.username} berhasil direset.`);
+              d.busy(false);
+              return ok ? true : false;
+            }
+          }
+        ]
+      });
     }
 
     async function deleteUserAccount(i) {
       const u = (window.__serverUsers || [])[i];
       if (!u) return;
-      if (!confirm(`Hapus akun ${u.username} (${u.nama})?`)) return;
+      if (!(await confirmDialog(`Hapus akun ${u.username} (${u.nama})?\nAkun yang dihapus tidak bisa login lagi.`, { title: 'Hapus akun?', tone: 'danger', okLabel: 'Ya, Hapus' }))) return;
       await adminUserRequest({ action: 'user_delete', username: u.username }, `Akun ${u.username} dihapus.`);
     }
 
@@ -4220,9 +4799,9 @@
 
           <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
             <div class="p-4 border-b border-slate-100 bg-slate-50/70 font-bold text-slate-900 text-sm">Riwayat Aktivitas (Audit Log)</div>
-            <div class="overflow-x-auto max-h-96">
+            <div class="overflow-x-auto js-scroll-x">
               <table class="w-full text-xs text-left">
-                <thead class="bg-slate-900 text-white border-b-4 border-[#e11d2a] sticky top-0">
+                <thead class="bg-slate-900 text-white border-b-4 border-[#e11d2a]">
                   <tr>
                     <th class="px-4 py-3 font-bold uppercase tracking-wider">Waktu (WIB)</th>
                     <th class="px-4 py-3 font-bold uppercase tracking-wider">Pengguna</th>
@@ -4230,21 +4809,30 @@
                     <th class="px-4 py-3 font-bold uppercase tracking-wider">Keterangan</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
-                  ${logs.map((l) => `
-                    <tr class="even:bg-slate-50/50">
-                      <td class="px-4 py-2.5 whitespace-nowrap font-mono text-slate-600">${esc(l.created_at)}</td>
-                      <td class="px-4 py-2.5 font-bold text-slate-900">${esc(l.nama_user || 'System')}</td>
-                      <td class="px-4 py-2.5 font-mono font-bold text-[#e11d2a]">${esc(l.aktivitas)}</td>
-                      <td class="px-4 py-2.5 text-slate-700">${esc(l.keterangan)}</td>
-                    </tr>
-                  `).join('')}
-                </tbody>
+                <tbody id="logs-tbody" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
+            <div id="logs-pag" class="px-4 sm:px-5 py-3 bg-slate-50/80 border-t border-slate-200/80"></div>
           </div>
         </div>
       `;
+      renderSettingsLogs();
+    }
+
+    function renderSettingsLogs() {
+      const tb = document.getElementById('logs-tbody');
+      if (!tb) return;
+      const p = pgSlice('logs', getDB(DB_KEYS.LOGS));
+      tb.innerHTML = p.total === 0 ? '<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">Belum ada aktivitas.</td></tr>' : p.rows.map((l) => `
+        <tr class="even:bg-slate-50/50">
+          <td class="px-4 py-2.5 whitespace-nowrap font-mono text-slate-600">${esc(l.created_at)}</td>
+          <td class="px-4 py-2.5 font-bold text-slate-900 whitespace-nowrap">${esc(l.nama_user || 'System')}</td>
+          <td class="px-4 py-2.5 font-mono font-bold text-[#e11d2a] whitespace-nowrap">${esc(l.aktivitas)}</td>
+          <td class="px-4 py-2.5 text-slate-700 min-w-[220px]">${esc(l.keterangan)}</td>
+        </tr>`).join('');
+      const pag = document.getElementById('logs-pag');
+      if (pag) pag.innerHTML = pgBar('logs', p, 'renderSettingsLogs', 'aktivitas');
+      lucide.createIcons();
     }
 
     function saveWebhookSetting() {
@@ -4284,7 +4872,6 @@
     // Data BNBA disimpan di tabel server yang terkunci (hanya lewat fungsi api, wajib login).
     // Di perangkat ini hanya disimpan daftar nomor yang sudah diisi (tanpa NIK).
     // =========================================================================
-    const BNBA_PER_PAGE = 25;
     const BNBA_NA = 'TIDAK TERSEDIA';
     // Urutan kolom = urutan format BNBA. tipe: nomor (16 angka, boleh "tidak ada"), angka (RT/RW), hp, teks
     const BNBA_KOLOM = [
@@ -4310,7 +4897,6 @@
     // =========================================================================
     // HALAMAN CEK LOLOS PIP (petugas) — data dicari di server, tidak disimpan di perangkat
     // =========================================================================
-    const LOLOS_PAGE_SIZE = 100;
     const LOLOS_EXPORT_MAX = 10000;
     const lolosState = { q: '', koordinator: '', status: '', page: 1, koorList: null, jumlah: 0, res: null, loading: false, error: '', reqId: 0 };
 
@@ -4336,7 +4922,7 @@
       renderLolosResults();
       let res;
       try {
-        res = await lolosRequest({ offset: (lolosState.page - 1) * LOLOS_PAGE_SIZE, limit: LOLOS_PAGE_SIZE, meta: lolosState.koorList ? 0 : 1 });
+        res = await lolosRequest({ offset: (lolosState.page - 1) * pgSize('lolos'), limit: pgSize('lolos'), meta: lolosState.koorList ? 0 : 1 });
       } catch (err) {
         res = { ok: false, error: 'Tidak dapat terhubung ke server. Periksa koneksi internet.' };
       }
@@ -4468,7 +5054,7 @@
       }
       if (!res) { tb.innerHTML = ''; pag.innerHTML = ''; return; }
       const rows = res.rows.map((r) => lolosRow(res.fields, r));
-      const start = (lolosState.page - 1) * LOLOS_PAGE_SIZE;
+      const start = (lolosState.page - 1) * pgSize('lolos');
       tb.innerHTML = rows.length ? rows.map((s, i) => `
         <tr class="hover:bg-slate-50 ${lolosState.loading ? 'opacity-50' : ''}">
           <td class="px-3 py-2.5 text-slate-500">${start + i + 1}</td>
@@ -4484,14 +5070,14 @@
           <td class="px-3 py-2.5">${esc(s.bank)}</td>
         </tr>`).join('')
         : '<tr><td colspan="11" class="px-4 py-8 text-center text-slate-500 font-semibold">Tidak ada data yang cocok.</td></tr>';
-      const pages = Math.max(1, Math.ceil(res.total / LOLOS_PAGE_SIZE));
-      pag.innerHTML = `
-        <span>${res.total.toLocaleString('id-ID')} siswa${lolosState.jumlah ? ' dari ' + lolosState.jumlah.toLocaleString('id-ID') + ' data usulan' : ''} &bull; halaman ${lolosState.page} / ${pages}${lolosState.loading ? ' &bull; memuat...' : ''}</span>
-        <span class="flex gap-2">
-          <button onclick="lolosGoPage(-1)" ${lolosState.page <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-full border border-slate-200 bg-white font-bold disabled:opacity-40">&larr; Sebelumnya</button>
-          <button onclick="lolosGoPage(1)" ${lolosState.page >= pages ? 'disabled' : ''} class="px-3 py-1.5 rounded-full border border-slate-200 bg-white font-bold disabled:opacity-40">Berikutnya &rarr;</button>
-        </span>`;
+      const pages = Math.max(1, Math.ceil(res.total / pgSize('lolos')));
+      pgSetPage('lolos', lolosState.page);
+      pag.innerHTML = pgBar('lolos', { page: lolosState.page, pages, total: res.total, start }, 'lolosPgLoad',
+        `siswa${lolosState.jumlah ? ' (dari ' + lolosState.jumlah.toLocaleString('id-ID') + ' data usulan)' : ''}${lolosState.loading ? ' &bull; memuat...' : ''}`);
+      lucide.createIcons();
     }
+
+    function lolosPgLoad() { lolosState.page = pgPage('lolos'); loadLolos(); }
 
     function lolosGoPage(d) {
       lolosState.page = Math.max(1, lolosState.page + d);
@@ -4533,7 +5119,6 @@
     // Dihitung dari data sertifikat di perangkat (sama seperti Data Sertifikat).
     // =========================================================================
     const ldState = { q: '', koor: '', kab: '', status: '', page: 1 };
-    const LD_PER_PAGE = 50;
 
     function luarDapilData() {
       const all = getDB(DB_KEYS.STUDENTS).filter((s) => isLuarDapil(s));
@@ -4688,10 +5273,10 @@
         </tr>`).join('') || '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Belum ada data.</td></tr>';
 
       const rows = ldFiltered(data).sort((a, b) => String(a.s.nomor_sertifikat).localeCompare(String(b.s.nomor_sertifikat)));
-      const pages = Math.max(1, Math.ceil(rows.length / LD_PER_PAGE));
+      const pages = Math.max(1, Math.ceil(rows.length / pgSize('ld')));
       if (ldState.page > pages) ldState.page = pages;
-      const start = (ldState.page - 1) * LD_PER_PAGE;
-      tb.innerHTML = rows.slice(start, start + LD_PER_PAGE).map((d, i) => {
+      const start = (ldState.page - 1) * pgSize('ld');
+      tb.innerHTML = rows.slice(start, start + pgSize('ld')).map((d, i) => {
         const s = d.s;
         const t = d.diambil ? getStudentPickupInfo(s.id) : null;
         return `
@@ -4710,15 +5295,12 @@
               : `<button onclick="navigateTo('bnba'); setTimeout(() => openBnbaForm(${Number(s.id)}), 50)" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#e11d2a] hover:bg-red-700 text-white whitespace-nowrap">Isi BNBA</button>`}</td>
           </tr>`;
       }).join('') || `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">${data.length ? 'Tidak ada data yang sesuai saringan.' : 'Belum ada data.'}</td></tr>`;
-      document.getElementById('ld-pag').innerHTML = `
-        <span>Menampilkan ${rows.length ? start + 1 : 0}–${Math.min(start + LD_PER_PAGE, rows.length)} dari ${rows.length.toLocaleString('id-ID')}</span>
-        <span class="flex gap-2">
-          <button ${ldState.page <= 1 ? 'disabled' : ''} onclick="ldState.page--; renderLuarDapilTable()" class="px-3 py-1.5 rounded-full border border-slate-200 bg-white font-bold disabled:opacity-40">Sebelumnya</button>
-          <span class="font-bold self-center">${ldState.page} / ${pages}</span>
-          <button ${ldState.page >= pages ? 'disabled' : ''} onclick="ldState.page++; renderLuarDapilTable()" class="px-3 py-1.5 rounded-full border border-slate-200 bg-white font-bold disabled:opacity-40">Berikutnya</button>
-        </span>`;
+      pgSetPage('ld', ldState.page);
+      document.getElementById('ld-pag').innerHTML = pgBar('ld', { page: ldState.page, pages, total: rows.length, start }, 'ldPgRender');
       lucide.createIcons();
     }
+
+    function ldPgRender() { ldState.page = pgPage('ld'); renderLuarDapilTable(); }
 
     function exportLuarDapilExcel() {
       const data = luarDapilData();
@@ -4752,7 +5334,6 @@
     // NIK hanya dikirim server untuk ADMIN; petugas tetap bisa mencari pakai NIK.
     // =========================================================================
     const ogState = { q: '', koordinator: '', kab: '', page: 1, koorList: null, kabList: null, jumlah: 0, res: null, loading: false, error: '', reqId: 0 };
-    const OG_PAGE_SIZE = 100;
 
     async function ogRequest(extra) {
       const user = getCurrentUser();
@@ -4767,7 +5348,7 @@
       renderOngoingResults();
       let res;
       try {
-        res = await ogRequest({ offset: (ogState.page - 1) * OG_PAGE_SIZE, limit: OG_PAGE_SIZE, meta: ogState.koorList ? 0 : 1 });
+        res = await ogRequest({ offset: (ogState.page - 1) * pgSize('og'), limit: pgSize('og'), meta: ogState.koorList ? 0 : 1 });
       } catch (err) {
         res = { ok: false, error: 'Tidak dapat terhubung ke server. Periksa koneksi internet.' };
       }
@@ -4854,7 +5435,7 @@
       if (ogState.loading && !res) { tb.innerHTML = `<tr><td colspan="${cols.length}" class="px-4 py-8 text-center text-slate-500 font-semibold">Memuat data dari server...</td></tr>`; pag.innerHTML = ''; return; }
       if (ogState.error) { tb.innerHTML = `<tr><td colspan="${cols.length}" class="px-4 py-8 text-center text-rose-600 font-semibold">${esc(ogState.error)}</td></tr>`; pag.innerHTML = ''; return; }
       if (!res) { tb.innerHTML = ''; pag.innerHTML = ''; return; }
-      const start = (ogState.page - 1) * OG_PAGE_SIZE;
+      const start = (ogState.page - 1) * pgSize('og');
       tb.innerHTML = ogRows(res).map((s, i) => `
         <tr class="hover:bg-slate-50 ${ogState.loading ? 'opacity-50' : ''}">
           <td class="px-3 py-2.5 text-slate-500">${start + i + 1}</td>
@@ -4870,14 +5451,14 @@
           <td class="px-3 py-2.5 whitespace-nowrap">${esc(s.tahun)} / ${esc(s.tahap)}</td>
           <td class="px-3 py-2.5">${esc(s.koordinator)}<span class="block text-[10px] text-slate-400">${esc(s.kategori)}</span></td>
         </tr>`).join('') || `<tr><td colspan="${cols.length}" class="px-4 py-8 text-center text-slate-500 font-semibold">Tidak ada data yang cocok.</td></tr>`;
-      const pages = Math.max(1, Math.ceil(res.total / OG_PAGE_SIZE));
-      pag.innerHTML = `
-        <span>${res.total.toLocaleString('id-ID')} siswa${ogState.jumlah ? ' dari ' + ogState.jumlah.toLocaleString('id-ID') + ' data on going' : ''} &bull; halaman ${ogState.page} / ${pages}${ogState.loading ? ' &bull; memuat...' : ''}</span>
-        <span class="flex gap-2">
-          <button onclick="ogGoPage(-1)" ${ogState.page <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-full border border-slate-200 bg-white font-bold disabled:opacity-40">&larr; Sebelumnya</button>
-          <button onclick="ogGoPage(1)" ${ogState.page >= pages ? 'disabled' : ''} class="px-3 py-1.5 rounded-full border border-slate-200 bg-white font-bold disabled:opacity-40">Berikutnya &rarr;</button>
-        </span>`;
+      const pages = Math.max(1, Math.ceil(res.total / pgSize('og')));
+      pgSetPage('og', ogState.page);
+      pag.innerHTML = pgBar('og', { page: ogState.page, pages, total: res.total, start }, 'ogPgLoad',
+        `siswa${ogState.jumlah ? ' (dari ' + ogState.jumlah.toLocaleString('id-ID') + ' data on going)' : ''}${ogState.loading ? ' &bull; memuat...' : ''}`);
+      lucide.createIcons();
     }
+
+    function ogPgLoad() { ogState.page = pgPage('og'); loadOngoing(); }
 
     function ogGoPage(d) {
       ogState.page = Math.max(1, ogState.page + d);
@@ -4909,7 +5490,6 @@
     // Petugas melihat pengajuan miliknya; ADMIN melihat semua.
     // =========================================================================
     const pjState = { q: '', status: '', milik: '', page: 1, res: null, loading: false, error: '', reqId: 0 };
-    const PJ_PAGE_SIZE = 50;
     const PJ_STATUS = {
       'BELUM PERNAH': ['bg-emerald-100 text-emerald-800 border-emerald-200', 'Belum pernah diajukan'],
       'SUDAH ON GOING': ['bg-rose-100 text-rose-800 border-rose-200', 'Sudah penerima PIP on going'],
@@ -4948,19 +5528,23 @@
       return apiPost(Object.assign({ action: 'pengajuan_list', token: user.token, q: pjState.q, status_cek: pjState.status, milik: pjState.milik }, extra), 60000);
     }
 
-    async function loadPengajuan() {
+    async function loadPengajuan(silent) {
       const id = ++pjState.reqId;
-      pjState.loading = true;
-      pjState.error = '';
-      renderPengajuanResults();
+      if (!silent) {
+        pjState.loading = true;
+        pjState.error = '';
+        renderPengajuanResults();
+      }
       let res;
-      try { res = await pjRequest({ offset: (pjState.page - 1) * PJ_PAGE_SIZE, limit: PJ_PAGE_SIZE }); }
+      try { res = await pjRequest({ offset: (pjState.page - 1) * pgSize('pj'), limit: pgSize('pj') }); }
       catch (err) { res = { ok: false, error: 'Tidak dapat terhubung ke server. Periksa koneksi internet.' }; }
       if (id !== pjState.reqId) return;
       pjState.loading = false;
       if (res.code === 'AUTH') { handleAuthError(); return; }
+      if (silent && !res.ok) return;   // pembaruan otomatis gagal: tetap tampilkan data terakhir
+      if (silent && pjState.res && JSON.stringify(pjState.res.items) === JSON.stringify(res.items) && pjState.res.total === res.total) return;
       if (!res.ok) { pjState.error = res.error || 'Gagal memuat data.'; pjState.res = null; } else pjState.res = res;
-      if (currentPage === 'pengajuan') renderPengajuanResults();
+      if (currentPage === 'pengajuan' && !(silent && anyModalOpen())) renderPengajuanResults();
     }
 
     function renderPengajuanPage(container) {
@@ -5056,7 +5640,7 @@
       if (pjState.error) { tb.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-rose-600 font-semibold">${esc(pjState.error)}</td></tr>`; pag.innerHTML = ''; return; }
       if (!res) { tb.innerHTML = ''; pag.innerHTML = ''; return; }
       const me = getCurrentUser();
-      const start = (pjState.page - 1) * PJ_PAGE_SIZE;
+      const start = (pjState.page - 1) * pgSize('pj');
       window.__pjItems = new Map(res.items.map((x) => [x.id, x]));
       tb.innerHTML = res.items.map((x, i) => {
         const bisa = me.role === 'ADMIN' || x.username === me.username;
@@ -5075,15 +5659,13 @@
           </td>
         </tr>`;
       }).join('') || `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-500 font-semibold">${all ? 'Tidak ada pengajuan yang sesuai saringan.' : 'Belum ada pengajuan. Tekan "Tambah Pengajuan" untuk mulai.'}</td></tr>`;
-      const pages = Math.max(1, Math.ceil(res.total / PJ_PAGE_SIZE));
-      pag.innerHTML = `
-        <span>${res.total.toLocaleString('id-ID')} pengajuan &bull; halaman ${pjState.page} / ${pages}${pjState.loading ? ' &bull; memuat...' : ''}</span>
-        <span class="flex gap-2">
-          <button onclick="pjGoPage(-1)" ${pjState.page <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-full border border-slate-200 bg-white font-bold disabled:opacity-40">&larr; Sebelumnya</button>
-          <button onclick="pjGoPage(1)" ${pjState.page >= pages ? 'disabled' : ''} class="px-3 py-1.5 rounded-full border border-slate-200 bg-white font-bold disabled:opacity-40">Berikutnya &rarr;</button>
-        </span>`;
+      const pages = Math.max(1, Math.ceil(res.total / pgSize('pj')));
+      pgSetPage('pj', pjState.page);
+      pag.innerHTML = pgBar('pj', { page: pjState.page, pages, total: res.total, start }, 'pjPgLoad', `pengajuan${pjState.loading ? ' &bull; memuat...' : ''}`);
       lucide.createIcons();
     }
+
+    function pjPgLoad() { pjState.page = pgPage('pj'); loadPengajuan(); }
 
     function pjGoPage(d) {
       pjState.page = Math.max(1, pjState.page + d);
@@ -5107,7 +5689,7 @@
       box.id = 'pj-cek-modal';
       box.className = 'fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4';
       box.innerHTML = `
-        <div class="bg-white rounded-3xl shadow-2xl max-w-xl w-full p-6 space-y-3">
+        <div class="js-modal-panel bg-white rounded-3xl shadow-2xl max-w-xl w-full p-6 space-y-3">
           <div class="flex items-center justify-between gap-3">
             <h3 class="font-bold text-slate-900">Hasil cek — ${esc(x.nama)}</h3>
             <button onclick="document.getElementById('pj-cek-modal').remove()" class="p-1.5 hover:bg-slate-100 rounded-full"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -5122,7 +5704,7 @@
 
     async function hapusPengajuan(id) {
       const x = window.__pjItems && window.__pjItems.get(id);
-      if (!x || !confirm(`Hapus pengajuan ${x.nama} (${x.sekolah})? Data yang dihapus tidak bisa dikembalikan.`)) return;
+      if (!x || !(await confirmDialog(`Hapus pengajuan ${x.nama} (${x.sekolah})?\nData yang dihapus tidak bisa dikembalikan.`, { title: 'Hapus pengajuan?', tone: 'danger', okLabel: 'Ya, Hapus' }))) return;
       const user = getCurrentUser();
       let res;
       try { res = await apiPost({ action: 'pengajuan_hapus', token: user.token, id }); }
@@ -5166,7 +5748,7 @@
       modal.id = 'pj-modal';
       modal.className = 'fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-start justify-center p-3 sm:p-6 overflow-y-auto';
       modal.innerHTML = `
-        <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200 my-auto">
+        <div class="js-modal-panel bg-white rounded-3xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200 my-auto">
           <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between border-b-4 border-[#e11d2a]">
             <div>
               <h3 class="font-bold text-base">${lama ? 'Ubah Pengajuan PIP — ' + esc(lama.nama) : 'Pengajuan PIP Baru'}</h3>
@@ -5498,10 +6080,10 @@
       });
       rows.sort((a, b) => String(a.nama_sekolah).localeCompare(String(b.nama_sekolah)) || String(a.nomor_sertifikat).localeCompare(String(b.nomor_sertifikat)));
 
-      const pages = Math.max(1, Math.ceil(rows.length / BNBA_PER_PAGE));
+      const pages = Math.max(1, Math.ceil(rows.length / pgSize('bnba')));
       if (bnbaPage > pages) bnbaPage = pages;
-      const start = (bnbaPage - 1) * BNBA_PER_PAGE;
-      const pageRows = rows.slice(start, start + BNBA_PER_PAGE);
+      const start = (bnbaPage - 1) * pgSize('bnba');
+      const pageRows = rows.slice(start, start + pgSize('bnba'));
 
       tbody.innerHTML = pageRows.length === 0
         ? `<tr><td colspan="7" class="px-4 py-10 text-center text-slate-400">${taken.length === 0 ? 'Belum ada sertifikat yang tercatat diambil.' : 'Tidak ada data yang sesuai saringan.'}</td></tr>`
@@ -5531,16 +6113,13 @@
 
       const pag = document.getElementById('bnba-pag');
       if (pag) {
-        pag.innerHTML = `
-          <span>Menampilkan ${rows.length ? start + 1 : 0}–${Math.min(start + BNBA_PER_PAGE, rows.length)} dari ${rows.length}</span>
-          <div class="flex items-center gap-2">
-            <button ${bnbaPage <= 1 ? 'disabled' : ''} onclick="bnbaPage--; renderBnbaTable()" class="px-3 py-1.5 rounded-full border border-slate-200 bg-white font-bold disabled:opacity-40">Sebelumnya</button>
-            <span class="font-bold">${bnbaPage} / ${pages}</span>
-            <button ${bnbaPage >= pages ? 'disabled' : ''} onclick="bnbaPage++; renderBnbaTable()" class="px-3 py-1.5 rounded-full border border-slate-200 bg-white font-bold disabled:opacity-40">Berikutnya</button>
-          </div>`;
+        pgSetPage('bnba', bnbaPage);
+        pag.innerHTML = pgBar('bnba', { page: bnbaPage, pages, total: rows.length, start }, 'bnbaPgRender');
       }
       lucide.createIcons();
     }
+
+    function bnbaPgRender() { bnbaPage = pgPage('bnba'); renderBnbaTable(); }
 
     // ---------- Formulir ----------
     function bnbaField(c) {
@@ -5660,7 +6239,7 @@
       modal.id = 'bnba-modal';
       modal.className = 'fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-start justify-center p-3 sm:p-6 overflow-y-auto';
       modal.innerHTML = `
-        <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200 my-auto">
+        <div class="js-modal-panel bg-white rounded-3xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200 my-auto">
           <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between border-b-4 border-[#e11d2a]">
             <div>
               <h3 class="font-bold text-base">BNBA — ${esc(st.nama_siswa)}</h3>
@@ -5821,7 +6400,6 @@
     // sertifikat = petugas yang mencatat pengambilannya (transaksi SELESAI terakhir).
     // Akun dicocokkan lewat NAMA LENGKAP yang tercatat di kolom PETUGAS transaksi.
     // =========================================================================
-    const MON_PER_PAGE = 25;
     let monUsers = null;
     let monLoading = false;
     let monPage = 1;
@@ -6083,10 +6661,10 @@
       }
 
       const rows = monitorFiltered(all);
-      const pages = Math.max(1, Math.ceil(rows.length / MON_PER_PAGE));
+      const pages = Math.max(1, Math.ceil(rows.length / pgSize('mon')));
       if (monPage > pages) monPage = pages;
-      const start = (monPage - 1) * MON_PER_PAGE;
-      const pageRows = rows.slice(start, start + MON_PER_PAGE);
+      const start = (monPage - 1) * pgSize('mon');
+      const pageRows = rows.slice(start, start + pgSize('mon'));
 
       tbody.innerHTML = pageRows.length === 0
         ? `<tr><td colspan="10" class="px-4 py-10 text-center text-slate-400">${monUsers === null ? 'Memuat daftar akun dari server...' : 'Tidak ada data yang sesuai saringan.'}</td></tr>`
@@ -6108,16 +6686,13 @@
 
       const pag = document.getElementById('mon-pag');
       if (pag) {
-        pag.innerHTML = `
-          <span>Menampilkan ${rows.length ? start + 1 : 0}–${Math.min(start + MON_PER_PAGE, rows.length)} dari ${rows.length}</span>
-          <div class="flex items-center gap-2">
-            <button ${monPage <= 1 ? 'disabled' : ''} onclick="monPage--; renderMonitorTable()" class="px-3 py-1.5 rounded-full border border-slate-200 bg-white font-bold disabled:opacity-40">Sebelumnya</button>
-            <span class="font-bold">${monPage} / ${pages}</span>
-            <button ${monPage >= pages ? 'disabled' : ''} onclick="monPage++; renderMonitorTable()" class="px-3 py-1.5 rounded-full border border-slate-200 bg-white font-bold disabled:opacity-40">Berikutnya</button>
-          </div>`;
+        pgSetPage('mon', monPage);
+        pag.innerHTML = pgBar('mon', { page: monPage, pages, total: rows.length, start }, 'monPgRender', 'akun');
       }
       lucide.createIcons();
     }
+
+    function monPgRender() { monPage = pgPage('mon'); renderMonitorTable(); }
 
     // ---------- Detail satu petugas ----------
     function closeMonitorDetail() {
@@ -6128,6 +6703,7 @@
     function openMonitorDetail(key) {
       closeMonitorDetail();
       monDetail = { key, tab: 'bnba', bnba: 'BELUM' };
+      pgReset('mond'); pgReset('mont');
       const modal = document.createElement('div');
       modal.id = 'mon-modal';
       modal.className = 'fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-start justify-center p-3 sm:p-6 overflow-y-auto';
@@ -6140,8 +6716,8 @@
       return computeMonitor().find((x) => x.key === monDetail.key) || null;
     }
 
-    function monSetTab(tab) { monDetail.tab = tab; renderMonitorDetail(); }
-    function monSetBnba(v) { monDetail.bnba = v; renderMonitorDetail(); }
+    function monSetTab(tab) { monDetail.tab = tab; pgReset('mond'); pgReset('mont'); renderMonitorDetail(); }
+    function monSetBnba(v) { monDetail.bnba = v; pgReset('mond'); renderMonitorDetail(); }
 
     function monBnbaBadge(d) {
       if (!d) return '<span class="px-2.5 py-1 rounded-full font-bold text-[10px] bg-rose-100 text-rose-800 border border-rose-200">BELUM DIISI</span>';
@@ -6160,7 +6736,7 @@
       if (monDetail.tab === 'bnba') {
         const items = r.items.filter((it) => (monDetail.bnba === 'BELUM' ? !it.d : monDetail.bnba === 'SUDAH' ? !!it.d : true));
         items.sort((a, b) => String(a.s ? a.s.nama_sekolah : '').localeCompare(String(b.s ? b.s.nama_sekolah : '')) || a.cert.localeCompare(b.cert));
-        const LIMIT = 1000;
+        const pm = pgSlice('mond', items);
         body = `
           <div class="flex flex-wrap items-center justify-between gap-2">
             <select onchange="monSetBnba(this.value)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
@@ -6177,9 +6753,9 @@
                 <th class="px-3 py-2 font-bold">Sekolah</th><th class="px-3 py-2 font-bold">Diambil</th><th class="px-3 py-2 font-bold">Status BNBA</th>
               </tr></thead>
               <tbody class="divide-y divide-slate-100">
-                ${items.length === 0 ? '<tr><td colspan="6" class="px-3 py-8 text-center text-slate-400">Tidak ada data.</td></tr>' : items.slice(0, LIMIT).map((it, i) => `
+                ${items.length === 0 ? '<tr><td colspan="6" class="px-3 py-8 text-center text-slate-400">Tidak ada data.</td></tr>' : pm.rows.map((it, i) => `
                   <tr class="even:bg-slate-50/50">
-                    <td class="px-3 py-2 text-slate-500">${i + 1}</td>
+                    <td class="px-3 py-2 text-slate-500">${pm.start + i + 1}</td>
                     <td class="px-3 py-2 font-mono font-bold text-[#e11d2a]">${esc(it.cert)}</td>
                     <td class="px-3 py-2 font-semibold text-slate-900">${esc(it.s ? it.s.nama_siswa : '-')}</td>
                     <td class="px-3 py-2 text-slate-600">${esc(it.s ? it.s.nama_sekolah : '-')}</td>
@@ -6189,9 +6765,10 @@
               </tbody>
             </table>
           </div>
-          ${items.length > LIMIT ? `<p class="text-[11px] text-slate-500">Menampilkan ${LIMIT} dari ${items.length}. Daftar lengkap ada di Export Rekap (Excel).</p>` : ''}`;
+          <div>${pgBar('mond', pm, 'renderMonitorDetail', 'sertifikat')}</div>`;
       } else {
         const trx = [...r.trx].sort((a, b) => monTime(b.tanggal_pengambilan).localeCompare(monTime(a.tanggal_pengambilan)) || (Number(b.id) || 0) - (Number(a.id) || 0));
+        const pt = pgSlice('mont', trx);
         body = `
           <div class="overflow-x-auto border border-slate-200 rounded-2xl">
             <table class="w-full text-xs text-left">
@@ -6200,7 +6777,7 @@
                 <th class="px-3 py-2 font-bold">Jenis</th><th class="px-3 py-2 font-bold text-center">Jumlah</th><th class="px-3 py-2 font-bold">Status</th><th class="px-3 py-2 font-bold text-center">Aksi</th>
               </tr></thead>
               <tbody class="divide-y divide-slate-100">
-                ${trx.length === 0 ? '<tr><td colspan="7" class="px-3 py-8 text-center text-slate-400">Belum ada transaksi.</td></tr>' : trx.map((t) => `
+                ${trx.length === 0 ? '<tr><td colspan="7" class="px-3 py-8 text-center text-slate-400">Belum ada transaksi.</td></tr>' : pt.rows.map((t) => `
                   <tr class="even:bg-slate-50/50">
                     <td class="px-3 py-2 font-mono font-bold text-[#e11d2a]">${esc(t.nomor_transaksi)}</td>
                     <td class="px-3 py-2 whitespace-nowrap text-slate-600">${esc(t.tanggal_pengambilan)}</td>
@@ -6212,11 +6789,12 @@
                   </tr>`).join('')}
               </tbody>
             </table>
-          </div>`;
+          </div>
+          <div>${pgBar('mont', pt, 'renderMonitorDetail', 'transaksi')}</div>`;
       }
 
       modal.innerHTML = `
-        <div class="bg-white rounded-3xl shadow-2xl max-w-5xl w-full overflow-hidden border border-slate-200 my-auto">
+        <div class="js-modal-panel bg-white rounded-3xl shadow-2xl max-w-5xl w-full overflow-hidden border border-slate-200 my-auto">
           <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between border-b-4 border-[#e11d2a]">
             <div>
               <h3 class="font-bold text-base">${esc(r.nama)}${r.akun ? ` <span class="text-slate-400 font-mono text-xs">@${esc(r.username)}</span>` : ''}</h3>
@@ -6456,10 +7034,34 @@
       quickSyncSpreadsheet(true);
     }, 600);
 
-    // Sinkron ringan (status, transaksi, kirim ulang antrean) tiap 45 detik
-    setInterval(() => {
-      if (getCurrentUser()) syncFromServer();
-    }, LIGHT_SYNC_MS);
+    // Sinkron ringan (status, transaksi, kirim ulang antrean) tiap 15 detik selama aplikasi terbuka.
+    // Semua perangkat — termasuk beberapa perangkat yang memakai AKUN YANG SAMA — menarik data dari server yang sama,
+    // sehingga input di satu perangkat muncul di perangkat lain dalam ±15 detik.
+    let liveTick = 0;
+    async function liveSync() {
+      if (!getCurrentUser() || (document.hidden && !getQueue().length)) return;
+      await syncFromServer();
+      if (document.hidden) return;
+      liveTick++;
+      if (anyModalOpen()) return;
+      const el = document.activeElement;
+      const typing = el && /INPUT|TEXTAREA|SELECT/.test(el.tagName) && el.closest('#page-container');
+      // Data yang tersimpan langsung di server (bukan dari sinkron ringan) ikut diperbarui saat halamannya dibuka
+      if (currentPage === 'pengajuan' && !typing && !pjState.loading) loadPengajuan(true);
+      if (liveTick % 4 === 0 && ['bnba', 'luardapil', 'monitor'].includes(currentPage)) {
+        const ok = await refreshBnbaList(false);
+        if (ok && !anyModalOpen()) LIVE_PAGES[currentPage]();
+      }
+    }
+    setInterval(liveSync, LIGHT_SYNC_MS);
+
+    // Kembali ke aplikasi (buka tab / layar HP menyala lagi): langsung sinkron bila sudah > 5 detik
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && getCurrentUser() && Date.now() - lastSyncAt > 5000) liveSync();
+    });
+    window.addEventListener('focus', () => {
+      if (getCurrentUser() && Date.now() - lastSyncAt > 5000) liveSync();
+    });
 
     // Tarik ulang seluruh data siswa tiap 15 menit
     setInterval(() => {
