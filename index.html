@@ -66,45 +66,55 @@
       background: #94a3b8;
     }
 
-    /* ---------- Gerak (motion) ---------- */
-    @keyframes js-fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    /* ---------- Gerak (motion) — lembut: kurva ease-out tanpa pantulan, jarak geser kecil ---------- */
+    :root { --js-ease: cubic-bezier(.22, 1, .36, 1); --js-ease-io: cubic-bezier(.65, 0, .35, 1); }
+    @keyframes js-fade-up { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
     @keyframes js-fade-in { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes js-pop { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
-    @keyframes js-sheet { from { transform: translateY(100%); } to { transform: none; } }
-    @keyframes js-toast { from { opacity: 0; transform: translateY(-12px) scale(.97); } to { opacity: 1; transform: none; } }
-    @keyframes js-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    @keyframes js-fade-out { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes js-pop { from { opacity: 0; transform: translate3d(0, 12px, 0) scale(.985); } to { opacity: 1; transform: none; } }
+    @keyframes js-pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate3d(0, 6px, 0) scale(.99); } }
+    @keyframes js-toast { from { opacity: 0; transform: translate3d(0, -8px, 0); } to { opacity: 1; transform: none; } }
+    @keyframes js-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
     @keyframes js-spin { to { transform: rotate(360deg); } }
-    @keyframes js-pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, .45); } 100% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); } }
+    @keyframes js-pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, .35); } 100% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); } }
 
-    .js-page-enter > * { animation: js-fade-up .38s cubic-bezier(.2, .8, .2, 1) both; }
-    .js-page-enter > * > * { animation: js-fade-up .42s cubic-bezier(.2, .8, .2, 1) both; }
-    .js-page-enter > * > *:nth-child(2) { animation-delay: .04s; }
-    .js-page-enter > * > *:nth-child(3) { animation-delay: .08s; }
-    .js-page-enter > * > *:nth-child(4) { animation-delay: .12s; }
-    .js-page-enter > * > *:nth-child(5) { animation-delay: .16s; }
-    .js-page-enter > * > *:nth-child(n+6) { animation-delay: .2s; }
-    .js-reveal { animation: js-fade-up .6s cubic-bezier(.2, .8, .2, 1) both; }
-    .js-reveal-2 { animation-delay: .1s; } .js-reveal-3 { animation-delay: .2s; } .js-reveal-4 { animation-delay: .3s; }
-    .js-float { animation: js-float 5s ease-in-out infinite; }
-    .js-live-dot { animation: js-pulse-ring 1.6s ease-out infinite; }
-    .js-spin { animation: js-spin .8s linear infinite; }
-    #page-container button, #landing-view button, .js-dialog button { transition: transform .12s ease, background-color .15s ease, color .15s ease, box-shadow .15s ease; }
-    #page-container button:active:not(:disabled), #landing-view button:active, .js-dialog button:active:not(:disabled), #mobile-tabbar button:active { transform: scale(.96); }
-    #page-container tbody tr { transition: background-color .15s ease; }
+    /* Halaman masuk: wadah hanya memudar, bagian-bagiannya muncul bergantian (satu lapis saja, tidak bertumpuk) */
+    .js-page-enter > * { animation: js-fade-in .35s ease-out both; }
+    .js-page-enter > * > * { animation: js-fade-up .6s var(--js-ease) both; }
+    .js-page-enter > * > *:nth-child(2) { animation-delay: .05s; }
+    .js-page-enter > * > *:nth-child(3) { animation-delay: .1s; }
+    .js-page-enter > * > *:nth-child(4) { animation-delay: .15s; }
+    .js-page-enter > * > *:nth-child(5) { animation-delay: .2s; }
+    .js-page-enter > * > *:nth-child(n+6) { animation-delay: .24s; }
+    .js-reveal { animation: js-fade-up .8s var(--js-ease) both; }
+    .js-reveal-2 { animation-delay: .12s; } .js-reveal-3 { animation-delay: .22s; } .js-reveal-4 { animation-delay: .32s; }
+    .js-float { animation: js-float 6s ease-in-out infinite; }
+    .js-live-dot { animation: js-pulse-ring 2s ease-out infinite; }
+    .js-spin { animation: js-spin .9s linear infinite; }
+    /* Tabel yang diganti isinya (pindah halaman / filter) memudar halus */
+    .js-rows-in > * { animation: js-fade-in .3s ease-out both; }
+    button, a, select, input, textarea { -webkit-tap-highlight-color: transparent; }
+    #page-container button, #landing-view button, .js-dialog button, #mobile-tabbar button, #sidebar button {
+      transition: transform .25s var(--js-ease), background-color .25s ease, color .25s ease, box-shadow .25s ease, opacity .25s ease;
+    }
+    #page-container button:active:not(:disabled), #landing-view button:active, .js-dialog button:active:not(:disabled), #mobile-tabbar button:active, #sidebar button:active { transform: scale(.98); }
+    #page-container tbody tr { transition: background-color .25s ease; }
+    #page-container input, #page-container select, #page-container textarea, .js-dialog input, .js-dialog textarea { transition: background-color .25s ease, box-shadow .25s ease, border-color .25s ease; }
 
-    /* Dialog / pop-up di tengah layar (di HP: muncul dari bawah sebagai lembar penuh) */
-    .js-dialog-backdrop { animation: js-fade-in .18s ease both; }
-    .js-dialog { animation: js-pop .26s cubic-bezier(.2, .9, .25, 1.1) both; }
-    .js-modal-panel { animation: js-pop .26s cubic-bezier(.2, .9, .25, 1.1) both; }
+    /* Dialog / pop-up di tengah layar: muncul & hilang dengan memudar halus */
+    .js-dialog-backdrop { animation: js-fade-in .3s ease-out both; }
+    .js-dialog { animation: js-pop .45s var(--js-ease) both; }
+    .js-modal-panel { animation: js-pop .45s var(--js-ease) both; }
+    .js-dialog-backdrop.js-closing { animation: js-fade-out .22s ease-in both; }
+    .js-dialog-backdrop.js-closing .js-dialog { animation: js-pop-out .22s ease-in both; }
     @media (max-width: 639px) {
-      .js-dialog-backdrop { padding: .75rem !important; }
+      .js-dialog-backdrop { padding: .75rem !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background-color: rgba(15, 23, 42, .55) !important; }
       .js-dialog { max-height: 86vh; border-radius: 1.5rem !important; }
     }
-
     /* Sidebar & overlay */
-    #mobile-overlay { transition: opacity .2s ease; }
-    #sidebar { transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
-
+    #mobile-overlay { transition: opacity .35s ease; }
+    #mobile-overlay.js-hide { opacity: 0; }
+    #sidebar { transition: transform .45s var(--js-ease) !important; will-change: transform; }
     /* Tampilan HP: lebih rapat & rapi */
     @media (max-width: 767px) {
       #page-container h1 { font-size: 1.3rem; line-height: 1.75rem; }
@@ -115,7 +125,7 @@
     }
     #mobile-tabbar { padding-bottom: env(safe-area-inset-bottom); }
     .js-scroll-x { -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
-    .js-toast { animation: js-toast .28s cubic-bezier(.2, .9, .25, 1.1) both; }
+    .js-toast { animation: js-toast .45s var(--js-ease) both; }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -653,11 +663,16 @@
 
     function closeDialog(ctx) {
       const c = ctx || dialogStack[dialogStack.length - 1];
-      if (!c || !c.el.isConnected) return;
+      if (!c || !c.el.isConnected || c.closing) return;
+      c.closing = true;
       const i = dialogStack.indexOf(c);
       if (i >= 0) dialogStack.splice(i, 1);
-      c.el.remove();
       if (!dialogStack.length) document.body.classList.remove('overflow-hidden');
+      // memudar dulu, baru dihapus
+      c.el.style.pointerEvents = 'none';
+      c.el.classList.add('js-closing');
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setTimeout(() => c.el.remove(), reduce ? 0 : 220);
       if (c.onClose) c.onClose();
     }
 
@@ -749,7 +764,16 @@
           </div>
         </div>`;
     }
-    function pgCall(fn) { if (typeof window[fn] === 'function') window[fn](); if (window.lucide) lucide.createIcons(); }
+    function pgCall(fn) {
+      if (typeof window[fn] === 'function') window[fn]();
+      if (window.lucide) lucide.createIcons();
+      // isi tabel yang baru (pindah halaman / ganti jumlah baris) memudar halus
+      document.querySelectorAll('#page-container tbody, #trx-cards, .js-dialog tbody, #mon-modal tbody').forEach((el) => {
+        el.classList.remove('js-rows-in');
+        void el.offsetWidth;
+        el.classList.add('js-rows-in');
+      });
+    }
     function pgChangeSize(key, v, fn) {
       pgSize(key);
       pagerState[key].size = PAGE_SIZES.includes(Number(v)) ? Number(v) : 10;
@@ -1983,11 +2007,22 @@
     let collectiveQueue = [];
     let chartInstances = {};
 
+    let overlayTimer = null;
     function toggleMobileMenu() {
       const sidebar = document.getElementById('sidebar');
       const overlay = document.getElementById('mobile-overlay');
+      const opening = sidebar.classList.contains('-translate-x-full');
       sidebar.classList.toggle('-translate-x-full');
-      overlay.classList.toggle('hidden');
+      clearTimeout(overlayTimer);
+      if (opening) {
+        overlay.classList.add('js-hide');
+        overlay.classList.remove('hidden');
+        void overlay.offsetWidth;   // mulai dari transparan, lalu memudar masuk
+        overlay.classList.remove('js-hide');
+      } else {
+        overlay.classList.add('js-hide');
+        overlayTimer = setTimeout(() => overlay.classList.add('hidden'), 350);
+      }
     }
 
     function initApp(initialMenu = 'dashboard') {
