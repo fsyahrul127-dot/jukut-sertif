@@ -5527,26 +5527,42 @@
       'SUDAH DIUSULKAN 2026': ['bg-amber-100 text-amber-800 border-amber-200', 'Sudah diusulkan 2026'],
       'DOBEL PENGAJUAN': ['bg-orange-100 text-orange-800 border-orange-200', 'Sudah diajukan petugas lain']
     };
+    // Urutan & isi mengikuti FORMULIR PENGAJUAN PIP 2027 (kertas): Madrasah MI/MTs/MA & Kemendikdasmen SD/SMP/SMA
+    const PJ_JENJANG = { MI: [1, 6], MTS: [7, 9], MA: [10, 12], SD: [1, 6], SMP: [7, 9], SMA: [10, 12], SMK: [10, 12] };
+    const PJ_MADRASAH = ['MI', 'MTS', 'MA'];   // madrasah: NSM + NPSN wajib; SD/SMP/SMA/SMK: hanya NPSN
     const PJ_KOLOM = [
+      { grup: 'Data Siswa & Sekolah' },
       { k: 'nama', label: 'Nama Siswa', wajib: true },
-      { k: 'nik', label: 'NIK Siswa', wajib: true, tipe: 'nik' },
-      { k: 'nisn', label: 'NISN', ket: 'kosongkan bila belum ada', tipe: 'nisn' },
-      { k: 'jk', label: 'Jenis Kelamin', wajib: true, tipe: 'jk' },
-      { k: 'lahir_tempat', label: 'Tempat Lahir', wajib: true },
-      { k: 'lahir_tanggal', label: 'Tanggal Lahir', wajib: true, tipe: 'date' },
-      { k: 'ibu', label: 'Nama Ibu Kandung', wajib: true },
-      { k: 'hp', label: 'No HP Orang Tua', wajib: true, tipe: 'hp' },
-      { k: 'sekolah', label: 'Nama Sekolah/Lembaga', wajib: true },
-      { k: 'npsn', label: 'NPSN/NSM', wajib: true, tipe: 'angka' },
+      { k: 'sekolah', label: 'Nama Sekolah', wajib: true },
+      { k: 'jenjang', label: 'Jenjang', wajib: true, tipe: 'jenjang' },
       { k: 'kelas', label: 'Kelas', wajib: true, tipe: 'kelas' },
-      { k: 'provinsi', label: 'Provinsi', wajib: true },
-      { k: 'kab', label: 'Kabupaten/Kota', wajib: true, list: 'pj-kab-list' },
+      { k: 'nsm', label: 'NSM', ket: 'Nomor Statistik Madrasah, 12 angka — khusus MI/MTs/MA', tipe: 'nsm', madrasah: true },
+      { k: 'npsn', label: 'NPSN', wajib: true, ket: 'Nomor Pokok Sekolah Nasional, 8 angka', tipe: 'npsn' },
+      { k: 'nisn', label: 'NISN', ket: 'Nomor Induk Siswa Nasional, kosongkan bila belum ada', tipe: 'nisn', lebar: true },
+      { k: 'kepsek', label: 'Nama Kepsek' },
+      { k: 'wa_kepsek', label: 'No WA Kepsek', tipe: 'hp' },
+      { k: 'alamat_lembaga', label: 'Alamat Sekolah', lebar: true },
+      { grup: 'Data Orang Tua' },
+      { k: 'ayah', label: 'Nama Ayah' },
+      { k: 'ibu', label: 'Nama Ibu', wajib: true },
+      { k: 'kk', label: 'Nomor KK', wajib: true, tipe: 'nik' },
+      { k: 'nik_ayah', label: 'Nomor NIK Ayah', tipe: 'nik' },
+      { k: 'nik_ibu', label: 'Nomor NIK Ibu', tipe: 'nik' },
+      { k: 'nik', label: 'Nomor NIK Siswa', wajib: true, tipe: 'nik' },
+      { grup: 'Alamat Orang Tua' },
+      { k: 'kab', label: 'Kabupaten', wajib: true, list: 'pj-kab-list' },
       { k: 'kec', label: 'Kecamatan', wajib: true },
-      { k: 'alamat', label: 'Alamat Siswa', wajib: true, lebar: true },
-      { k: 'alamat_lembaga', label: 'Alamat Lembaga', lebar: true },
-      { k: 'telp_lembaga', label: 'No Telp Lembaga', tipe: 'hp' },
-      { k: 'koordinator', label: 'Koordinator', list: 'pj-koor-list' }
+      { k: 'desa', label: 'Kelurahan / Desa', wajib: true, lebar: true },
+      { k: 'rt', label: 'RT', tipe: 'rt' },
+      { k: 'rw', label: 'RW', tipe: 'rt' },
+      { k: 'alamat', label: 'Alamat Lengkap', lebar: true },
+      { k: 'hp', label: 'No WA Orang Tua', wajib: true, tipe: 'hp' },
+      { k: 'pekerjaan', label: 'Pekerjaan Orang Tua', list: 'pj-kerja-list' },
+      { k: 'penghasilan', label: 'Penghasilan Orang Tua', list: 'pj-hasil-list' },
+      { k: 'koordinator', label: 'Koordinator', wajib: true, list: 'pj-koor-list' },
+      { k: 'lampiran', label: 'FC KK dan KTP sudah dilampirkan', tipe: 'cek', lebar: true }
     ];
+    const PJ_ISIAN = PJ_KOLOM.filter((c) => c.k);
 
     function pjBadge(st) {
       const s = PJ_STATUS[st] || ['bg-slate-100 text-slate-700 border-slate-200', st || '-'];
@@ -5585,7 +5601,7 @@
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 class="text-2xl font-black text-slate-900 tracking-tight">Pengajuan <span class="text-[#e11d2a]">PIP</span></h1>
-              <p class="text-sm text-slate-500">Input calon penerima PIP baru. Setiap pengajuan otomatis dicocokkan dengan data <strong>on going</strong>, <strong>usulan 2026</strong>, <strong>sertifikat 2026</strong>, dan pengajuan petugas lain. ${user.role === 'ADMIN' ? 'Admin melihat semua pengajuan.' : 'Anda melihat pengajuan yang Anda input.'}</p>
+              <p class="text-sm text-slate-500">Input calon penerima PIP 2027 (madrasah MI/MTs/MA dan sekolah SD/SMP/SMA/SMK) sesuai formulir pengajuan. Setiap pengajuan otomatis dicocokkan dengan data <strong>on going</strong>, <strong>usulan 2026</strong>, <strong>sertifikat 2026</strong>, dan pengajuan petugas lain. ${user.role === 'ADMIN' ? 'Admin melihat semua pengajuan.' : 'Anda melihat pengajuan yang Anda input.'}</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button onclick="openPengajuanForm(null)" class="inline-flex items-center gap-2 px-4 py-2 bg-[#e11d2a] hover:bg-red-700 text-white rounded-full text-xs font-bold shadow-md shadow-red-600/20">
@@ -5601,7 +5617,7 @@
           </div>
           <div id="pj-summary" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
           <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200/80 grid grid-cols-1 md:grid-cols-4 gap-3">
-            <input id="pj-q" type="text" value="${esc(pjState.q)}" placeholder="Cari nama / sekolah / NISN / NIK / koordinator / penginput..." class="md:col-span-2 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none" />
+            <input id="pj-q" type="text" value="${esc(pjState.q)}" placeholder="Cari nama / sekolah / desa / NISN / NIK / KK / NSM / NPSN / koordinator..." class="md:col-span-2 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none" />
             <select id="pj-status" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
               <option value="">Semua hasil cek</option>
               ${Object.keys(PJ_STATUS).map((s) => `<option value="${esc(s)}" ${s === pjState.status ? 'selected' : ''}>${esc(s)}</option>`).join('')}
@@ -5675,13 +5691,16 @@
       window.__pjItems = new Map(res.items.map((x) => [x.id, x]));
       tb.innerHTML = res.items.map((x, i) => {
         const bisa = me.role === 'ADMIN' || x.username === me.username;
+        const baru = x.format === '2027';
+        const subNama = baru ? `Ibu: ${esc(x.ibu)}${x.ayah ? ' · Ayah: ' + esc(x.ayah) : ''}` : `${esc(x.jk)} · ${esc(x.lahir_tempat)}, ${esc(x.lahir_tanggal)}`;
+        const kodeSek = [x.nsm ? 'NSM ' + x.nsm : '', x.npsn ? 'NPSN ' + x.npsn : ''].filter(Boolean).join(' · ');
         return `
         <tr class="hover:bg-slate-50 ${pjState.loading ? 'opacity-50' : ''}">
           <td class="px-3 py-2.5 text-slate-500">${start + i + 1}</td>
-          <td class="px-3 py-2.5 font-semibold text-slate-900 min-w-[160px]">${esc(x.nama)}<span class="block text-[10px] text-slate-400">${esc(x.jk)} · ${esc(x.lahir_tempat)}, ${esc(x.lahir_tanggal)}</span></td>
-          <td class="px-3 py-2.5 font-mono whitespace-nowrap">${esc(x.nik)}<span class="block text-[10px] text-slate-400">${esc(x.nisn || 'NISN -')}</span></td>
-          <td class="px-3 py-2.5 min-w-[150px]">${esc(x.sekolah)}<span class="block text-[10px] text-slate-400">Kelas ${esc(x.kelas)} · NPSN ${esc(x.npsn)}</span></td>
-          <td class="px-3 py-2.5">${esc(x.kab)}<span class="block text-[10px] text-slate-400">${esc(x.kec)}</span></td>
+          <td class="px-3 py-2.5 font-semibold text-slate-900 min-w-[160px]">${esc(x.nama)}<span class="block text-[10px] text-slate-400 font-normal">${subNama}</span></td>
+          <td class="px-3 py-2.5 font-mono whitespace-nowrap">${esc(x.nik)}<span class="block text-[10px] text-slate-400">${esc(x.nisn || 'NISN -')}${x.kk ? ' · KK ' + esc(x.kk) : ''}</span></td>
+          <td class="px-3 py-2.5 min-w-[150px]">${esc(x.sekolah)}<span class="block text-[10px] text-slate-400">${x.jenjang ? esc(x.jenjang === 'MTS' ? 'MTs' : x.jenjang) + ' · ' : ''}Kelas ${esc(x.kelas)}${kodeSek ? ' · ' + esc(kodeSek) : ''}</span></td>
+          <td class="px-3 py-2.5">${esc(x.kab)}<span class="block text-[10px] text-slate-400">${esc(x.kec)}${x.desa ? ' · ' + esc(x.desa) : ''}</span></td>
           <td class="px-3 py-2.5">${pjBadge(x.status_cek)}${(x.cek || []).length ? `<button onclick="pjLihatCek(${Number(x.id)})" class="block mt-1 text-[10px] font-bold text-[#e11d2a] underline">lihat ${x.cek.length} kecocokan</button>` : ''}</td>
           <td class="px-3 py-2.5 whitespace-nowrap">${esc(x.diinput_oleh)}<span class="block text-[10px] text-slate-400">${esc(String(x.waktu_input).slice(0, 16))}</span></td>
           <td class="px-3 py-2.5 text-center whitespace-nowrap space-x-1">
@@ -5761,17 +5780,22 @@
       if (id && !lama) return;
       const inp = 'w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none';
       const field = (c) => {
+        if (c.grup) return `<div class="sm:col-span-2 pt-2 mt-1 border-t border-slate-100 first:border-0 first:pt-0 first:mt-0"><p class="text-xs font-black uppercase tracking-wider text-[#e11d2a]">${esc(c.grup)}</p></div>`;
+        if (c.tipe === 'cek') return `<label class="sm:col-span-2 flex items-center gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-700">
+            <input type="checkbox" id="pj-f-${c.k}" class="w-4 h-4 accent-[#e11d2a]" /> ${esc(c.label)} <span class="font-normal text-slate-400 text-xs">(catatan formulir: lampirkan FC KK dan KTP)</span></label>`;
         let el;
-        if (c.tipe === 'jk') el = `<select id="pj-f-jk" class="${inp}"><option value="">- pilih -</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select>`;
-        else if (c.tipe === 'kelas') el = `<select id="pj-f-kelas" class="${inp}"><option value="">- pilih -</option>${[...Array(12)].map((_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select>`;
-        else if (c.tipe === 'date') el = `<input id="pj-f-${c.k}" type="date" max="${getWIBTimestamp().slice(0, 10)}" class="${inp}" />`;
+        if (c.tipe === 'jenjang') el = `<select id="pj-f-jenjang" class="${inp}"><option value="">- pilih -</option>
+            <optgroup label="Madrasah (Kemenag)"><option value="MI">MI</option><option value="MTS">MTs</option><option value="MA">MA</option></optgroup>
+            <optgroup label="Sekolah (Kemendikdasmen)"><option value="SD">SD</option><option value="SMP">SMP</option><option value="SMA">SMA</option><option value="SMK">SMK</option></optgroup></select>`;
+        else if (c.tipe === 'kelas') el = `<select id="pj-f-kelas" class="${inp}"><option value="">- pilih jenjang dulu -</option></select>`;
         else {
-          const attr = c.tipe === 'nik' ? 'inputmode="numeric" maxlength="20"' : c.tipe === 'nisn' ? 'inputmode="numeric" maxlength="14"'
-            : c.tipe === 'angka' ? 'inputmode="numeric" maxlength="14"' : c.tipe === 'hp' ? 'inputmode="tel" placeholder="08xxxxxxxxxx"' : '';
+          const attr = c.tipe === 'nik' ? 'inputmode="numeric" maxlength="20" placeholder="16 angka"' : c.tipe === 'nisn' ? 'inputmode="numeric" maxlength="14"'
+            : c.tipe === 'nsm' ? 'inputmode="numeric" maxlength="16"' : c.tipe === 'npsn' ? 'inputmode="numeric" maxlength="10"'
+            : c.tipe === 'rt' ? 'inputmode="numeric" maxlength="3" placeholder="000"' : c.tipe === 'hp' ? 'inputmode="tel" placeholder="08xxxxxxxxxx"' : '';
           el = `<input id="pj-f-${c.k}" type="text" ${attr} ${c.list ? `list="${c.list}"` : ''} class="${inp} ${c.tipe ? 'font-mono' : 'uppercase'}" />`;
         }
-        return `<div class="${c.lebar ? 'sm:col-span-2' : ''}">
-          <label for="pj-f-${c.k}" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">${c.label}${c.wajib ? ' <span class="text-[#e11d2a]">*</span>' : ''}${c.ket ? ` <span class="normal-case font-normal text-slate-400">(${c.ket})</span>` : ''}</label>
+        return `<div id="pj-w-${c.k}" class="${c.lebar ? 'sm:col-span-2' : ''} ${c.madrasah ? 'hidden' : ''}">
+          <label for="pj-f-${c.k}" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">${c.label}${c.wajib || c.madrasah ? ' <span class="text-[#e11d2a]">*</span>' : ''}${c.ket ? ` <span class="normal-case font-normal text-slate-400">(${c.ket})</span>` : ''}</label>
           ${el}
         </div>`;
       };
@@ -5783,12 +5807,14 @@
           <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between border-b-4 border-[#e11d2a]">
             <div>
               <h3 class="font-bold text-base">${lama ? 'Ubah Pengajuan PIP — ' + esc(lama.nama) : 'Pengajuan PIP Baru'}</h3>
-              <p class="text-[11px] text-slate-300">Isi sesuai KK / akta dan data sekolah. Tanda <span class="text-[#e11d2a] font-bold">*</span> wajib diisi.</p>
+              <p class="text-[11px] text-slate-300">Formulir Pengajuan PIP Madrasah (MI/MTs/MA) &amp; PIP Kemendikdasmen (SD/SMP/SMA/SMK) Tahun 2027. Isi sesuai KK. Tanda <span class="text-[#e11d2a] font-bold">*</span> wajib diisi.</p>
             </div>
             <button onclick="closePengajuanForm()" class="p-1.5 hover:bg-white/10 rounded-full"><i data-lucide="x" class="w-5 h-5"></i></button>
           </div>
           <form id="pj-form" class="p-5 sm:p-6 space-y-4" autocomplete="off">
             <datalist id="pj-kab-list"><option value="KAB. CIREBON"></option><option value="KOTA CIREBON"></option><option value="KAB. INDRAMAYU"></option></datalist>
+            <datalist id="pj-kerja-list">${['MENGURUS RUMAH TANGGA', 'PETANI', 'BURUH TANI', 'BURUH HARIAN LEPAS', 'NELAYAN', 'PEDAGANG', 'WIRASWASTA', 'KARYAWAN SWASTA', 'SOPIR', 'TIDAK BEKERJA'].map((k) => `<option value="${k}"></option>`).join('')}</datalist>
+            <datalist id="pj-hasil-list">${['KURANG DARI RP 500.000 / BULAN', 'RP 500.000 / BULAN', 'RP 500.000 - RP 1.000.000 / BULAN', 'RP 1.000.000 - RP 2.000.000 / BULAN', 'RP 2.000.000 - RP 5.000.000 / BULAN', 'TIDAK BERPENGHASILAN'].map((k) => `<option value="${k}"></option>`).join('')}</datalist>
             <datalist id="pj-koor-list">${[...new Set(getDB(DB_KEYS.STUDENTS).map((s) => s.koordinator).filter((k) => k && k !== '-'))].sort().map((k) => `<option value="${esc(k)}"></option>`).join('')}</datalist>
             <div id="pj-cek-box" class="hidden"></div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">${PJ_KOLOM.map(field).join('')}</div>
@@ -5803,9 +5829,32 @@
       document.body.appendChild(modal);
       lucide.createIcons();
 
-      const set = (k, v) => { const el = document.getElementById('pj-f-' + k); if (el) el.value = v || ''; };
-      if (lama) PJ_KOLOM.forEach((c) => set(c.k, lama[c.k]));
-      else { set('provinsi', 'JAWA BARAT'); }
+      const elJj = document.getElementById('pj-f-jenjang');
+      const elKls = document.getElementById('pj-f-kelas');
+      const isiKelas = () => {
+        const r = PJ_JENJANG[elJj.value];
+        const pilih = elKls.value;
+        elKls.innerHTML = r ? '<option value="">- pilih -</option>' + [...Array(r[1] - r[0] + 1)].map((_, i) => `<option value="${r[0] + i}">${r[0] + i}</option>`).join('')
+          : '<option value="">- pilih jenjang dulu -</option>';
+        if (r && Number(pilih) >= r[0] && Number(pilih) <= r[1]) elKls.value = pilih;
+        // NSM hanya untuk madrasah; sekolah umum cukup NPSN
+        const mad = PJ_MADRASAH.includes(elJj.value);
+        document.getElementById('pj-w-nsm').classList.toggle('hidden', !mad);
+        document.getElementById('pj-w-npsn').classList.toggle('sm:col-span-2', !mad);
+      };
+      elJj.addEventListener('change', isiKelas);
+      const set = (k, v) => {
+        const el = document.getElementById('pj-f-' + k);
+        if (!el) return;
+        if (el.type === 'checkbox') el.checked = v === 'YA'; else el.value = v || '';
+      };
+      if (lama) {
+        set('jenjang', lama.jenjang);
+        isiKelas();
+        PJ_ISIAN.forEach((c) => { if (c.k !== 'jenjang') set(c.k, lama[c.k]); });
+        // isian format lama: kode sekolah 12 angka = NSM
+        if (lama.format !== '2027' && String(lama.npsn || '').length === 12) { set('nsm', lama.npsn); set('npsn', ''); }
+      } else isiKelas();
       let status = lama ? lama.status_cek : '';
       let cekTimer = null;
 
@@ -5837,17 +5886,17 @@
           const val = (k) => (document.getElementById('pj-f-' + k)?.value || '').trim();
           const nik = val('nik').replace(/\D/g, '');
           const nisn = val('nisn').replace(/\D/g, '');
-          if (nik.length !== 16 && nisn.length !== 10 && !(val('nama') && val('lahir_tanggal'))) return;
+          if (nik.length !== 16 && nisn.length !== 10) return;
           const myReq = ++pjCekReq;
           let res;
-          try { res = await apiPost({ action: 'pengajuan_cek', token: user.token, id: lama ? lama.id : 0, nik, nisn, nama: val('nama'), lahir_tanggal: val('lahir_tanggal') }, 30000); }
+          try { res = await apiPost({ action: 'pengajuan_cek', token: user.token, id: lama ? lama.id : 0, nik, nisn, nama: val('nama'), lahir_tanggal: '' }, 30000); }
           catch (err) { return; }
           if (myReq !== pjCekReq || !document.getElementById('pj-form')) return;
           if (res.code === 'AUTH') { closePengajuanForm(); handleAuthError(); return; }
           if (res.ok) tampilCek(res);
         }, 500);
       };
-      ['nik', 'nisn', 'nama', 'lahir_tanggal'].forEach((k) => {
+      ['nik', 'nisn'].forEach((k) => {
         const el = document.getElementById('pj-f-' + k);
         el.addEventListener('input', jalankanCek);
         el.addEventListener('change', jalankanCek);
@@ -5857,14 +5906,26 @@
       document.getElementById('pj-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         if (pjSaving) return;
-        const isi = {};
-        PJ_KOLOM.forEach((c) => { isi[c.k] = (document.getElementById('pj-f-' + c.k).value || '').replace(/\s+/g, ' ').trim(); });
-        ['nik', 'nisn', 'npsn'].forEach((k) => { isi[k] = isi[k].replace(/\D/g, ''); });
+        const isi = { format: '2027' };
+        PJ_ISIAN.forEach((c) => {
+          const el = document.getElementById('pj-f-' + c.k);
+          isi[c.k] = c.tipe === 'cek' ? (el.checked ? 'YA' : '') : (el.value || '').replace(/\s+/g, ' ').trim();
+        });
+        ['nik', 'nisn', 'npsn', 'nsm', 'kk', 'nik_ayah', 'nik_ibu', 'rt', 'rw'].forEach((k) => { isi[k] = isi[k].replace(/\D/g, ''); });
         const salah = (k, t) => { msg('error', t); const el = document.getElementById('pj-f-' + k); if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); } showToast(t, 'error'); };
-        for (const c of PJ_KOLOM) if (c.wajib && !isi[c.k]) return salah(c.k, `${c.label} wajib diisi.`);
-        if (isi.nik.length !== 16) return salah('nik', `NIK siswa harus 16 angka (sekarang ${isi.nik.length}).`);
+        const hp = (v) => { const d = v.replace(/\D/g, ''); return d.startsWith('62') ? '0' + d.slice(2) : d.startsWith('8') ? '0' + d : d; };
+        for (const c of PJ_ISIAN) if (c.wajib && !isi[c.k]) return salah(c.k, `${c.label} wajib diisi.`);
+        if (PJ_MADRASAH.includes(isi.jenjang)) {
+          if (isi.nsm.length !== 12) return salah('nsm', `NSM madrasah wajib 12 angka (sekarang ${isi.nsm.length}).`);
+        } else isi.nsm = '';
+        if (isi.npsn.length !== 8) return salah('npsn', `NPSN wajib 8 angka (sekarang ${isi.npsn.length}).`);
         if (isi.nisn && isi.nisn.length !== 10) return salah('nisn', 'NISN harus 10 angka, atau kosongkan bila belum ada.');
-        if (isi.npsn.length < 8 || isi.npsn.length > 12) return salah('npsn', 'NPSN/NSM harus 8 sampai 12 angka.');
+        if (isi.wa_kepsek && !/^0\d{8,13}$/.test(hp(isi.wa_kepsek))) return salah('wa_kepsek', 'No WA kepsek tidak valid (contoh 081234567890).');
+        if (isi.kk.length !== 16) return salah('kk', `Nomor KK harus 16 angka (sekarang ${isi.kk.length}).`);
+        if (isi.nik_ayah && isi.nik_ayah.length !== 16) return salah('nik_ayah', 'NIK ayah harus 16 angka, atau kosongkan.');
+        if (isi.nik_ibu && isi.nik_ibu.length !== 16) return salah('nik_ibu', 'NIK ibu harus 16 angka, atau kosongkan.');
+        if (isi.nik.length !== 16) return salah('nik', `NIK siswa harus 16 angka (sekarang ${isi.nik.length}).`);
+        if (!/^0\d{8,13}$/.test(hp(isi.hp))) return salah('hp', 'No WA orang tua tidak valid (contoh 081234567890).');
         if (status && status !== 'BELUM PERNAH' && !document.getElementById('pj-setuju').checked) {
           msg('error', 'Siswa ini sudah ada di data lain (lihat hasil cek di atas). Centang persetujuan bila tetap ingin mengajukan.');
           document.getElementById('pj-cek-box').scrollIntoView({ block: 'center' });
@@ -5908,15 +5969,22 @@
       if (res.code === 'AUTH') return handleAuthError();
       if (!res.ok) { showToast('Gagal: ' + (res.error || '-'), 'error'); return; }
       if (!res.items.length) { showToast('Belum ada pengajuan untuk diekspor.', 'warning'); return; }
-      const jk = (v) => (v === 'L' ? 'LAKI-LAKI' : v === 'P' ? 'PEREMPUAN' : v);
-      // 18 kolom pertama = Format Pengajuan PIP Tahap 2 Madrasah, lalu kolom pelengkap
-      const head = ['NO', 'NAMA SISWA', 'NIK', 'TEMPAT LAHIR', 'TANGGAL LAHIR', 'NAMA IBU KANDUNG', 'JENIS KELAMIN', 'NO HP', 'NPSN/NSM', 'NAMA LEMBAGA', 'KELAS', 'NISN',
-        'KAB/KOTA', 'PROVINSI', 'KECAMATAN', 'ALAMAT SISWA', 'ALAMAT LEMBAGA', 'NO TELP LEMBAGA', 'KOORDINATOR', 'HASIL CEK', 'KETERANGAN CEK', 'DIINPUT OLEH', 'WAKTU INPUT', 'DIUBAH OLEH', 'WAKTU UBAH'];
-      const aoa = [head].concat(res.items.slice().reverse().map((x, i) => [String(i + 1), x.nama, x.nik, x.lahir_tempat, x.lahir_tanggal, x.ibu, jk(x.jk), x.hp, x.npsn, x.sekolah, x.kelas, x.nisn,
-        x.kab, x.provinsi, x.kec, x.alamat, x.alamat_lembaga, x.telp_lembaga, x.koordinator, x.status_cek,
-        (x.cek || []).map((c) => `${c.sumber}: ${c.keterangan}`).join(' | '), x.diinput_oleh, x.waktu_input, x.diubah_oleh, x.waktu_ubah]));
+      // Kolom mengikuti urutan FORMULIR PENGAJUAN PIP 2027, lalu kolom hasil cek & penginput
+      const jj = (v) => (v === 'MTS' ? 'MTs' : v || '');
+      const head = ['NO', 'NAMA SISWA', 'NAMA SEKOLAH', 'JENJANG', 'KELAS', 'NSM', 'NPSN', 'NISN', 'NAMA KEPSEK', 'NO WA KEPSEK', 'ALAMAT SEKOLAH',
+        'NAMA AYAH', 'NAMA IBU', 'NOMOR KK', 'NIK AYAH', 'NIK IBU', 'NIK SISWA', 'KABUPATEN', 'KECAMATAN', 'KELURAHAN/DESA', 'RT', 'RW', 'ALAMAT LENGKAP',
+        'NO WA ORANG TUA', 'PEKERJAAN ORANG TUA', 'PENGHASILAN ORANG TUA', 'KOORDINATOR', 'FC KK & KTP', 'HASIL CEK', 'KETERANGAN CEK', 'DIINPUT OLEH', 'WAKTU INPUT', 'DIUBAH OLEH', 'WAKTU UBAH'];
+      const aoa = [head].concat(res.items.slice().reverse().map((x, i) => {
+        const lama = x.format !== '2027';
+        const nsm = lama ? (String(x.npsn || '').length === 12 ? x.npsn : '') : x.nsm;
+        const npsn = lama ? (String(x.npsn || '').length === 12 ? '' : x.npsn) : x.npsn;
+        return [String(i + 1), x.nama, x.sekolah, jj(x.jenjang), x.kelas, nsm, npsn, x.nisn, x.kepsek, x.wa_kepsek || x.telp_lembaga, x.alamat_lembaga,
+          x.ayah, x.ibu, x.kk, x.nik_ayah, x.nik_ibu, x.nik, x.kab, x.kec, x.desa, x.rt, x.rw, x.alamat,
+          x.hp, x.pekerjaan, x.penghasilan, x.koordinator, x.lampiran === 'YA' ? 'SUDAH' : '', x.status_cek,
+          (x.cek || []).map((c) => `${c.sumber}: ${c.keterangan}`).join(' | '), x.diinput_oleh, x.waktu_input, x.diubah_oleh, x.waktu_ubah].map((v) => (v == null ? '' : v));
+      }));
       const ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws['!cols'] = [5, 28, 18, 14, 12, 24, 12, 14, 13, 30, 6, 12, 16, 14, 16, 32, 28, 14, 20, 20, 50, 20, 17, 20, 17].map((w) => ({ wch: w }));
+      ws['!cols'] = [5, 28, 30, 8, 6, 14, 10, 12, 24, 14, 32, 24, 24, 18, 18, 18, 18, 16, 16, 18, 5, 5, 32, 14, 22, 22, 20, 10, 20, 50, 20, 17, 20, 17].map((w) => ({ wch: w }));
       if (aoa.length > 1) ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: aoa.length - 1, c: head.length - 1 } }) };
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'PENGAJUAN PIP');
