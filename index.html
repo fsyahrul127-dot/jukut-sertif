@@ -2217,21 +2217,27 @@
       lucide.createIcons();
     }
 
-    // Helper: Ambil informasi transaksi terakhir untuk seorang siswa
-    function getStudentPickupInfo(studentId) {
-      const details = getDB(DB_KEYS.DETAILS);
-      const transactions = getDB(DB_KEYS.TRANSACTIONS);
+    // Helper: baca catatan transaksi SEKALI, lalu hasilnya dipakai untuk banyak siswa.
+    // Untuk daftar/tabel, buat satu kali di luar perulangan: const infoAmbil = buatInfoPengambilan();
+    function buatInfoPengambilan() {
       const valid = new Map(
-        transactions
+        getDB(DB_KEYS.TRANSACTIONS)
           .filter((t) => t.status_transaksi === 'SELESAI' || t.status_transaksi === 'TERTUNDA')
           .map((t) => [t.id, t])
       );
-      const matchDetail = [...details].reverse().find(
-        (d) => d.student_id === studentId && valid.has(d.transaction_id)
-      );
-      if (!matchDetail) return null;
-      const trx = valid.get(matchDetail.transaction_id);
-      return { ...trx, nama_petugas: trx.nama_petugas || 'Petugas Loket' };
+      const terakhir = new Map();
+      getDB(DB_KEYS.DETAILS).forEach((d) => {
+        if (valid.has(d.transaction_id)) terakhir.set(d.student_id, valid.get(d.transaction_id));
+      });
+      return (studentId) => {
+        const trx = terakhir.get(studentId);
+        return trx ? { ...trx, nama_petugas: trx.nama_petugas || 'Petugas Loket' } : null;
+      };
+    }
+
+    // Helper: Ambil informasi transaksi terakhir untuk seorang siswa
+    function getStudentPickupInfo(studentId) {
+      return buatInfoPengambilan()(studentId);
     }
 
     // =========================================================================
@@ -2623,8 +2629,9 @@
           return;
         }
 
+        const infoAmbil = buatInfoPengambilan();
         box.innerHTML = matches.slice(0, 50).map((st) => {
-          const pickup = st.status_sertifikat === 'SUDAH DIAMBIL' ? getStudentPickupInfo(st.id) : null;
+          const pickup = st.status_sertifikat === 'SUDAH DIAMBIL' ? infoAmbil(st.id) : null;
           return `
             <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 space-y-3">
               <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
@@ -3511,10 +3518,11 @@
       const wilayah = document.getElementById('st-wilayah')?.value || '';
       const user = getCurrentUser();
 
+      const infoAmbil = buatInfoPengambilan();
       const rows = getDB(DB_KEYS.STUDENTS).filter((s) => {
         if (wilayah === 'LUAR' && !isLuarDapil(s)) return false;
         if (wilayah === 'DAPIL' && isLuarDapil(s)) return false;
-        const pickup = s.status_sertifikat === 'SUDAH DIAMBIL' ? getStudentPickupInfo(s.id) : null;
+        const pickup = s.status_sertifikat === 'SUDAH DIAMBIL' ? infoAmbil(s.id) : null;
         if (q && !(s.nomor_sertifikat.toLowerCase().includes(q) || s.nama_siswa.toLowerCase().includes(q) || s.nisn.toLowerCase().includes(q) || (s.npsn && s.npsn.toLowerCase().includes(q)) || s.nama_sekolah.toLowerCase().includes(q) || (s.koordinator && s.koordinator.toLowerCase().includes(q)))) return false;
         if (status && s.status_sertifikat !== status) return false;
         if (school && s.nama_sekolah !== school) return false;
@@ -3539,7 +3547,7 @@
       } else {
         tbody.innerHTML = paginatedRows
           .map((s, idx) => {
-            const pickup = s.status_sertifikat === 'SUDAH DIAMBIL' ? getStudentPickupInfo(s.id) : null;
+            const pickup = s.status_sertifikat === 'SUDAH DIAMBIL' ? infoAmbil(s.id) : null;
             return `
             <tr class="hover:bg-red-50/40 even:bg-slate-50/50 transition-colors">
               <td class="px-3.5 py-3 text-slate-500 font-medium">${startIndex + idx + 1}</td>
@@ -3618,8 +3626,9 @@
 
     function exportStudentsExcel() {
       const students = getDB(DB_KEYS.STUDENTS);
+      const infoAmbil = buatInfoPengambilan();
       const rows = students.map((s, i) => {
-        const pickup = s.status_sertifikat === 'SUDAH DIAMBIL' ? getStudentPickupInfo(s.id) : null;
+        const pickup = s.status_sertifikat === 'SUDAH DIAMBIL' ? infoAmbil(s.id) : null;
         return {
           NO: i + 1,
           'NOMOR SERTIFIKAT': s.nomor_sertifikat,
@@ -5375,9 +5384,10 @@
       const pages = Math.max(1, Math.ceil(rows.length / pgSize('ld')));
       if (ldState.page > pages) ldState.page = pages;
       const start = (ldState.page - 1) * pgSize('ld');
+      const infoAmbil = buatInfoPengambilan();
       tb.innerHTML = rows.slice(start, start + pgSize('ld')).map((d, i) => {
         const s = d.s;
-        const t = d.diambil ? getStudentPickupInfo(s.id) : null;
+        const t = d.diambil ? infoAmbil(s.id) : null;
         return `
           <tr class="hover:bg-slate-50">
             <td class="px-3 py-2.5 text-slate-500">${start + i + 1}</td>
@@ -5406,9 +5416,10 @@
       if (!data.length) { showToast('Belum ada data luar dapil di perangkat ini.', 'warning'); return; }
       const rows = ldFiltered(data);
       const head = ['NO', 'NO SERTIFIKAT', 'NAMA SISWA', 'NISN', 'SEKOLAH', 'KECAMATAN', 'KAB/KOTA', 'KOORDINATOR', 'KATEGORI 1', 'STATUS', 'TANGGAL AMBIL', 'PENGAMBIL', 'NO TRANSAKSI', 'BNBA'];
+      const infoAmbil = buatInfoPengambilan();
       const aoa = [head].concat(rows.map((d, i) => {
         const s = d.s;
-        const t = d.diambil ? getStudentPickupInfo(s.id) : null;
+        const t = d.diambil ? infoAmbil(s.id) : null;
         return [String(i + 1), s.nomor_sertifikat, s.nama_siswa, s.nisn, s.nama_sekolah, s.kec || '', s.kab || '', s.koordinator, s.kategori_1,
           d.diambil ? 'SUDAH DIAMBIL' : 'BELUM DIAMBIL', t ? String(t.tanggal_pengambilan).slice(0, 16) : '', t ? t.nama_pengambil : '', t ? t.nomor_transaksi : '',
           !d.diambil ? '' : d.bnba ? 'SUDAH' : 'BELUM'];
