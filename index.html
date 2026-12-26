@@ -1903,7 +1903,7 @@
 
       let res;
       try {
-        res = await apiPost({ action: 'login', username, password }, 30000);
+        res = await apiPost({ action: 'login', username, password, v: 3 }, 30000);
       } catch (err) {
         res = { ok: false, error: 'Login membutuhkan koneksi internet ke server. Periksa koneksi lalu coba lagi.' };
       } finally {
@@ -1921,6 +1921,14 @@
       }
 
       document.getElementById('login-password').value = '';
+      if (res.wajib_ganti) {
+        wajibGantiPassword(res, password);
+        return;
+      }
+      mulaiSesi(res);
+    });
+
+    function mulaiSesi(res) {
       const sessionUser = {
         id: res.user.username,
         username: res.user.username,
@@ -1932,7 +1940,66 @@
       localStorage.setItem(DB_KEYS.SESSION, JSON.stringify(sessionUser));
       initApp('dashboard');
       quickSyncSpreadsheet(getDB(DB_KEYS.STUDENTS).length > 0);   // muat data sertifikat (lalu status & transaksi)
-    });
+    }
+
+    // Aturan password baru (server memeriksa ulang dengan aturan yang sama). Hasil: '' bila sudah baik.
+    function passwordLemah(pw, username) {
+      if (pw.length < 8) return 'Password baru minimal 8 karakter.';
+      if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return 'Password baru harus berisi huruf dan angka.';
+      if (username && pw.toLowerCase().includes(String(username).toLowerCase())) return 'Password baru tidak boleh berisi username.';
+      return '';
+    }
+
+    // Akun dengan password awal / terlalu mudah: harus ganti password dulu, baru bisa masuk.
+    // Sesi belum disimpan di perangkat sampai password berhasil diganti.
+    function wajibGantiPassword(login, passwordLama) {
+      let berhasil = false;
+      openDialog({
+        title: 'Buat Password Baru',
+        subtitle: `Akun ${esc(login.user.username)}`,
+        tone: 'warning',
+        icon: 'key-round',
+        dismissable: false,
+        body: `
+          <form class="space-y-3" onsubmit="return false" autocomplete="off">
+            <p class="text-xs leading-relaxed text-slate-600">Demi keamanan data siswa, password lama harus diganti sebelum masuk. Cukup sekali saja.</p>
+            <label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">Password baru (minimal 8 karakter, huruf dan angka)</span><input type="password" id="dlg-wg-baru" class="${DLG_INPUT}" autocomplete="new-password" /></label>
+            <label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">Ketik ulang password baru</span><input type="password" id="dlg-wg-ulang" class="${DLG_INPUT}" autocomplete="new-password" /></label>
+            <p class="text-xs leading-relaxed text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">Akun ini dipakai bersama? Beri tahu password barunya ke teman yang memakai akun yang sama.</p>
+          </form>`,
+        actions: [
+          { label: 'Batal', kind: 'secondary' },
+          {
+            label: 'Simpan & Masuk', kind: 'primary', onClick: async (d) => {
+              const baru = d.$('#dlg-wg-baru').value;
+              const lemah = passwordLemah(baru, login.user.username);
+              if (lemah) { d.message(lemah); return false; }
+              if (baru === passwordLama) { d.message('Password baru tidak boleh sama dengan password lama.'); return false; }
+              if (baru !== d.$('#dlg-wg-ulang').value) { d.message('Ketik ulang password baru tidak sama.'); return false; }
+              d.message('');
+              d.busy(true, 'Menyimpan...');
+              let res;
+              try {
+                res = await apiPost({ action: 'change_password', token: login.token, password_lama: passwordLama, password_baru: baru });
+              } catch (err) {
+                d.busy(false);
+                d.message('Tidak dapat terhubung ke server. Periksa internet lalu coba lagi.');
+                return false;
+              }
+              d.busy(false);
+              if (!res.ok) { d.message(res.error || 'Gagal menyimpan password.'); return false; }
+              berhasil = true;
+              mulaiSesi(login);
+              showToast('Password baru tersimpan. Selamat datang.', 'success');
+              return true;
+            }
+          }
+        ],
+        onClose: () => {
+          if (!berhasil) apiPost({ action: 'logout', token: login.token }, 10000).catch(() => { /* abaikan */ });
+        }
+      });
+    }
 
     async function logout() {
       const user = getCurrentUser();
@@ -1966,7 +2033,7 @@
         body: `
           <form class="space-y-3" onsubmit="return false" autocomplete="off">
             <label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">Password lama</span><input type="password" id="dlg-pw-lama" class="${DLG_INPUT}" autocomplete="current-password" /></label>
-            <label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">Password baru (minimal 6 karakter)</span><input type="password" id="dlg-pw-baru" class="${DLG_INPUT}" autocomplete="new-password" /></label>
+            <label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">Password baru (minimal 8 karakter, huruf dan angka)</span><input type="password" id="dlg-pw-baru" class="${DLG_INPUT}" autocomplete="new-password" /></label>
             <label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">Ketik ulang password baru</span><input type="password" id="dlg-pw-ulang" class="${DLG_INPUT}" autocomplete="new-password" /></label>
           </form>`,
         actions: [
@@ -1977,7 +2044,8 @@
               const baru = d.$('#dlg-pw-baru').value;
               const ulang = d.$('#dlg-pw-ulang').value;
               if (!lama) { d.message('Password lama wajib diisi.'); return false; }
-              if (baru.length < 6) { d.message('Password baru minimal 6 karakter.'); return false; }
+              const lemah = passwordLemah(baru, user.username);
+              if (lemah) { d.message(lemah); return false; }
               if (baru !== ulang) { d.message('Ketik ulang password baru tidak sama.'); return false; }
               d.message('');
               d.busy(true, 'Menyimpan...');
@@ -2561,38 +2629,38 @@
             <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 space-y-3">
               <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
                 <div>
-                  <span class="text-xs font-mono text-[#e11d2a] font-bold">${st.nomor_sertifikat}</span>
-                  <h3 class="font-bold text-lg text-slate-900">${st.nama_siswa}</h3>
+                  <span class="text-xs font-mono text-[#e11d2a] font-bold">${esc(st.nomor_sertifikat)}</span>
+                  <h3 class="font-bold text-lg text-slate-900">${esc(st.nama_siswa)}</h3>
                 </div>
                 <span class="px-3 py-1 rounded-full text-xs font-bold ${
                   st.status_sertifikat === 'SUDAH DIAMBIL' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                }">${st.status_sertifikat}</span>
+                }">${esc(st.status_sertifikat)}</span>
               </div>
               <div class="text-sm space-y-1.5 text-slate-600">
-                <p>NISN: <strong class="font-mono text-slate-900">${st.nisn}</strong> &bull; NPSN: <strong class="font-mono text-slate-900">${st.npsn || '-'}</strong></p>
-                <p>Nama Sekolah: <strong class="text-slate-900">${st.nama_sekolah}</strong></p>
-                <p>Nama Ibu Kandung: <strong class="text-slate-900">${st.nama_ibu}</strong></p>
+                <p>NISN: <strong class="font-mono text-slate-900">${esc(st.nisn)}</strong> &bull; NPSN: <strong class="font-mono text-slate-900">${esc(st.npsn || '-')}</strong></p>
+                <p>Nama Sekolah: <strong class="text-slate-900">${esc(st.nama_sekolah)}</strong></p>
+                <p>Nama Ibu Kandung: <strong class="text-slate-900">${esc(st.nama_ibu)}</strong></p>
                 <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-xs">
                   <div class="bg-slate-50 p-2 rounded-xl border border-slate-200/70">
                     <span class="text-[10px] text-slate-400 block uppercase font-bold">Koordinator</span>
-                    <strong class="text-slate-900">${st.koordinator || '-'}</strong>
+                    <strong class="text-slate-900">${esc(st.koordinator || '-')}</strong>
                   </div>
                   <div class="bg-red-50/60 p-2 rounded-xl border border-red-200/70">
                     <span class="text-[10px] text-slate-400 block uppercase font-bold">Kategori 1</span>
-                    <strong class="text-[#e11d2a]">${st.kategori_1 || '-'}</strong>
+                    <strong class="text-[#e11d2a]">${esc(st.kategori_1 || '-')}</strong>
                   </div>
                   <div class="bg-amber-50/60 p-2 rounded-xl border border-amber-200/70">
                     <span class="text-[10px] text-slate-400 block uppercase font-bold">Kategori 2</span>
-                    <strong class="text-amber-900">${st.kategori_2 || '-'}</strong>
+                    <strong class="text-amber-900">${esc(st.kategori_2 || '-')}</strong>
                   </div>
                 </div>
               </div>
               ${pickup ? `
                 <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-2xl text-xs text-amber-900 space-y-1">
                   <p class="font-bold flex items-center gap-1.5"><i data-lucide="alert-circle" class="w-4 h-4"></i> PERINGATAN: Sertifikat Sudah Pernah Diambil</p>
-                  <p>Nama Pengambil: <strong>${pickup.nama_pengambil}</strong></p>
-                  <p>Nomor HP: <strong class="font-mono">${pickup.nomor_hp}</strong></p>
-                  <p>Tanggal Pengambilan: <strong>${pickup.tanggal_pengambilan} WIB</strong></p>
+                  <p>Nama Pengambil: <strong>${esc(pickup.nama_pengambil)}</strong></p>
+                  <p>Nomor HP: <strong class="font-mono">${esc(pickup.nomor_hp)}</strong></p>
+                  <p>Tanggal Pengambilan: <strong>${esc(pickup.tanggal_pengambilan)} WIB</strong></p>
                 </div>
               ` : ''}
             </div>
@@ -2678,14 +2746,14 @@
                 <div class="p-4 hover:bg-red-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
                   <div>
                     <div class="flex flex-wrap items-center gap-2">
-                      <span class="font-mono text-xs font-bold text-[#e11d2a]">${st.nomor_sertifikat}</span>
+                      <span class="font-mono text-xs font-bold text-[#e11d2a]">${esc(st.nomor_sertifikat)}</span>
                       <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
                         st.status_sertifikat === 'SUDAH DIAMBIL' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                      }">${st.status_sertifikat}</span>
+                      }">${esc(st.status_sertifikat)}</span>
                     </div>
-                    <p class="font-bold text-slate-900 mt-0.5">${st.nama_siswa}</p>
-                    <p class="text-xs text-slate-500">NISN: <span class="font-mono">${st.nisn}</span> &bull; NPSN: <span class="font-mono">${st.npsn || '-'}</span> &bull; ${st.nama_sekolah}</p>
-                    <p class="text-[11px] text-slate-600 mt-0.5">Koordinator: <strong>${st.koordinator || '-'}</strong> &bull; Kat 1: <strong class="text-[#e11d2a]">${st.kategori_1 || '-'}</strong>${st.kategori_2 && st.kategori_2 !== '-' ? ` &bull; Kat 2: <strong>${st.kategori_2}</strong>` : ''}</p>
+                    <p class="font-bold text-slate-900 mt-0.5">${esc(st.nama_siswa)}</p>
+                    <p class="text-xs text-slate-500">NISN: <span class="font-mono">${esc(st.nisn)}</span> &bull; NPSN: <span class="font-mono">${esc(st.npsn || '-')}</span> &bull; ${esc(st.nama_sekolah)}</p>
+                    <p class="text-[11px] text-slate-600 mt-0.5">Koordinator: <strong>${esc(st.koordinator || '-')}</strong> &bull; Kat 1: <strong class="text-[#e11d2a]">${esc(st.kategori_1 || '-')}</strong>${st.kategori_2 && st.kategori_2 !== '-' ? ` &bull; Kat 2: <strong>${esc(st.kategori_2)}</strong>` : ''}</p>
                   </div>
                   <button onclick="selectIndividualStudent(${st.id})" class="px-4 py-2 bg-slate-900 hover:bg-[#e11d2a] text-white rounded-full text-xs font-bold shrink-0 transition">
                     Pilih Siswa
@@ -2715,14 +2783,14 @@
             </div>
             <p class="text-sm text-rose-700">Sistem tidak mengizinkan pencatatan pengambilan ganda. Bila pencatatan sebelumnya keliru, batalkan dulu di menu Riwayat Transaksi (oleh petugas yang mencatat atau Admin).</p>
             <div class="bg-white p-4 rounded-2xl border border-rose-200 text-sm space-y-1">
-              <p>Siswa: <strong>${student.nama_siswa}</strong> (${student.nomor_sertifikat})</p>
-              <p>Sekolah / NPSN: <strong>${student.nama_sekolah}</strong> (${student.npsn || '-'})</p>
-              <p>Koordinator / Kategori: <strong>${student.koordinator || '-'}</strong> / <strong>${student.kategori_1 || '-'}</strong>${student.kategori_2 && student.kategori_2 !== '-' ? ` (${student.kategori_2})` : ''}</p>
+              <p>Siswa: <strong>${esc(student.nama_siswa)}</strong> (${esc(student.nomor_sertifikat)})</p>
+              <p>Sekolah / NPSN: <strong>${esc(student.nama_sekolah)}</strong> (${esc(student.npsn || '-')})</p>
+              <p>Koordinator / Kategori: <strong>${esc(student.koordinator || '-')}</strong> / <strong>${esc(student.kategori_1 || '-')}</strong>${student.kategori_2 && student.kategori_2 !== '-' ? ` (${esc(student.kategori_2)})` : ''}</p>
               ${pickup ? `
-                <p>No. Transaksi: <strong>${pickup.nomor_transaksi}</strong></p>
-                <p>Nama Pengambil: <strong>${pickup.nama_pengambil}</strong></p>
-                <p>Nomor HP: <strong class="font-mono">${pickup.nomor_hp}</strong></p>
-                <p>Tanggal Pengambilan: <strong>${pickup.tanggal_pengambilan} WIB</strong></p>
+                <p>No. Transaksi: <strong>${esc(pickup.nomor_transaksi)}</strong></p>
+                <p>Nama Pengambil: <strong>${esc(pickup.nama_pengambil)}</strong></p>
+                <p>Nomor HP: <strong class="font-mono">${esc(pickup.nomor_hp)}</strong></p>
+                <p>Tanggal Pengambilan: <strong>${esc(pickup.tanggal_pengambilan)} WIB</strong></p>
               ` : ''}
             </div>
           </div>
@@ -2739,26 +2807,26 @@
               <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">BELUM DIAMBIL</span>
             </div>
             <div class="space-y-2.5 text-sm">
-              <div><span class="text-xs text-slate-400 block">Nomor Sertifikat</span><strong class="font-mono text-[#e11d2a]">${student.nomor_sertifikat}</strong></div>
-              <div><span class="text-xs text-slate-400 block">Nama Siswa</span><strong class="text-base text-slate-900">${student.nama_siswa}</strong></div>
+              <div><span class="text-xs text-slate-400 block">Nomor Sertifikat</span><strong class="font-mono text-[#e11d2a]">${esc(student.nomor_sertifikat)}</strong></div>
+              <div><span class="text-xs text-slate-400 block">Nama Siswa</span><strong class="text-base text-slate-900">${esc(student.nama_siswa)}</strong></div>
               <div class="grid grid-cols-2 gap-2">
-                <div><span class="text-xs text-slate-400 block">NISN</span><strong class="font-mono">${student.nisn}</strong></div>
-                <div><span class="text-xs text-slate-400 block">NPSN</span><strong class="font-mono">${student.npsn || '-'}</strong></div>
+                <div><span class="text-xs text-slate-400 block">NISN</span><strong class="font-mono">${esc(student.nisn)}</strong></div>
+                <div><span class="text-xs text-slate-400 block">NPSN</span><strong class="font-mono">${esc(student.npsn || '-')}</strong></div>
               </div>
-              <div><span class="text-xs text-slate-400 block">Nama Sekolah</span><strong>${student.nama_sekolah}</strong></div>
-              <div><span class="text-xs text-slate-400 block">Nama Ibu Kandung</span><strong>${student.nama_ibu}</strong></div>
+              <div><span class="text-xs text-slate-400 block">Nama Sekolah</span><strong>${esc(student.nama_sekolah)}</strong></div>
+              <div><span class="text-xs text-slate-400 block">Nama Ibu Kandung</span><strong>${esc(student.nama_ibu)}</strong></div>
               <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
                 <div class="bg-slate-50 p-2 rounded-xl border border-slate-200/70">
                   <span class="text-[10px] text-slate-400 block uppercase font-bold">Koordinator</span>
-                  <strong class="text-xs text-slate-900">${student.koordinator || '-'}</strong>
+                  <strong class="text-xs text-slate-900">${esc(student.koordinator || '-')}</strong>
                 </div>
                 <div class="bg-red-50/60 p-2 rounded-xl border border-red-200/70">
                   <span class="text-[10px] text-slate-400 block uppercase font-bold">Kategori 1</span>
-                  <strong class="text-xs text-[#e11d2a]">${student.kategori_1 || '-'}</strong>
+                  <strong class="text-xs text-[#e11d2a]">${esc(student.kategori_1 || '-')}</strong>
                 </div>
                 <div class="bg-amber-50/60 p-2 rounded-xl border border-amber-200/70">
                   <span class="text-[10px] text-slate-400 block uppercase font-bold">Kategori 2</span>
-                  <strong class="text-xs text-amber-900">${student.kategori_2 || '-'}</strong>
+                  <strong class="text-xs text-amber-900">${esc(student.kategori_2 || '-')}</strong>
                 </div>
               </div>
             </div>
@@ -2993,10 +3061,10 @@
                 return `
                   <div class="px-4 py-2.5 flex items-center justify-between gap-3 text-xs hover:bg-red-50/30">
                     <div class="min-w-0">
-                      <span class="font-mono font-bold text-[#e11d2a]">${st.nomor_sertifikat}</span>
-                      <span class="font-bold text-slate-900 ml-1.5">${st.nama_siswa}</span>
-                      <p class="text-[11px] text-slate-500 truncate">NISN: ${st.nisn} &bull; NPSN: ${st.npsn || '-'} &bull; ${st.nama_sekolah}</p>
-                      <p class="text-[10px] text-slate-600 truncate">Koord: <strong>${st.koordinator || '-'}</strong> &bull; Kat 1: <strong class="text-[#e11d2a]">${st.kategori_1 || '-'}</strong>${st.kategori_2 && st.kategori_2 !== '-' ? ` &bull; Kat 2: <strong>${st.kategori_2}</strong>` : ''}</p>
+                      <span class="font-mono font-bold text-[#e11d2a]">${esc(st.nomor_sertifikat)}</span>
+                      <span class="font-bold text-slate-900 ml-1.5">${esc(st.nama_siswa)}</span>
+                      <p class="text-[11px] text-slate-500 truncate">NISN: ${esc(st.nisn)} &bull; NPSN: ${esc(st.npsn || '-')} &bull; ${esc(st.nama_sekolah)}</p>
+                      <p class="text-[10px] text-slate-600 truncate">Koord: <strong>${esc(st.koordinator || '-')}</strong> &bull; Kat 1: <strong class="text-[#e11d2a]">${esc(st.kategori_1 || '-')}</strong>${st.kategori_2 && st.kategori_2 !== '-' ? ` &bull; Kat 2: <strong>${esc(st.kategori_2)}</strong>` : ''}</p>
                     </div>
                     <div class="shrink-0">
                       ${isTaken
@@ -3387,7 +3455,7 @@
             </select>
             <select id="st-school" onchange="filterStudentsTable(true)" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none">
               <option value="">Semua Sekolah</option>
-              ${schools.map((sc) => `<option value="${sc}">${sc}</option>`).join('')}
+              ${schools.map((sc) => `<option value="${esc(sc)}">${esc(sc)}</option>`).join('')}
             </select>
             <input type="date" id="st-date" onchange="filterStudentsTable(true)" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none" />
             <div class="flex items-center gap-2">
@@ -3475,24 +3543,24 @@
             return `
             <tr class="hover:bg-red-50/40 even:bg-slate-50/50 transition-colors">
               <td class="px-3.5 py-3 text-slate-500 font-medium">${startIndex + idx + 1}</td>
-              <td class="px-3.5 py-3 font-mono font-bold text-[#e11d2a]">${s.nomor_sertifikat}</td>
-              <td class="px-3.5 py-3 font-semibold text-slate-900">${s.nama_siswa}</td>
-              <td class="px-3.5 py-3 font-mono text-slate-600">${s.nisn}</td>
-              <td class="px-3.5 py-3 font-mono text-slate-600">${s.npsn || '-'}</td>
-              <td class="px-3.5 py-3 text-slate-700">${s.nama_sekolah}</td>
-              <td class="px-3.5 py-3 text-slate-600">${s.nama_ibu}</td>
-              <td class="px-3.5 py-3 font-semibold text-slate-800">${s.koordinator || '-'}</td>
-              <td class="px-3.5 py-3 font-bold text-[#e11d2a]">${s.kategori_1 || '-'}</td>
-              <td class="px-3.5 py-3 text-slate-700">${s.kategori_2 || '-'}</td>
+              <td class="px-3.5 py-3 font-mono font-bold text-[#e11d2a]">${esc(s.nomor_sertifikat)}</td>
+              <td class="px-3.5 py-3 font-semibold text-slate-900">${esc(s.nama_siswa)}</td>
+              <td class="px-3.5 py-3 font-mono text-slate-600">${esc(s.nisn)}</td>
+              <td class="px-3.5 py-3 font-mono text-slate-600">${esc(s.npsn || '-')}</td>
+              <td class="px-3.5 py-3 text-slate-700">${esc(s.nama_sekolah)}</td>
+              <td class="px-3.5 py-3 text-slate-600">${esc(s.nama_ibu)}</td>
+              <td class="px-3.5 py-3 font-semibold text-slate-800">${esc(s.koordinator || '-')}</td>
+              <td class="px-3.5 py-3 font-bold text-[#e11d2a]">${esc(s.kategori_1 || '-')}</td>
+              <td class="px-3.5 py-3 text-slate-700">${esc(s.kategori_2 || '-')}</td>
               <td class="px-3.5 py-3 whitespace-nowrap">
                 <span class="px-2.5 py-1 rounded-full font-bold text-[10px] tracking-wide ${
                   s.status_sertifikat === 'SUDAH DIAMBIL'
                     ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                     : 'bg-amber-50 text-amber-700 border border-amber-200'
-                }">${s.status_sertifikat}</span>
+                }">${esc(s.status_sertifikat)}</span>
               </td>
-              <td class="px-3.5 py-3 whitespace-nowrap text-slate-600">${pickup ? pickup.tanggal_pengambilan : '-'}</td>
-              <td class="px-3.5 py-3 text-slate-700 font-medium">${pickup ? pickup.nama_pengambil : '-'}</td>
+              <td class="px-3.5 py-3 whitespace-nowrap text-slate-600">${esc(pickup ? pickup.tanggal_pengambilan : '-')}</td>
+              <td class="px-3.5 py-3 text-slate-700 font-medium">${esc(pickup ? pickup.nama_pengambil : '-')}</td>
               ${
                 user.role === 'ADMIN'
                   ? `<td class="px-3.5 py-3 text-center">
@@ -3660,7 +3728,7 @@
               <label class="block text-[11px] font-bold text-slate-500 mb-1">Sekolah</label>
               <select id="rep-school" onchange="updateReportTable()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
                 <option value="">Semua Sekolah</option>
-                ${schools.map((s) => `<option value="${s}">${s}</option>`).join('')}
+                ${schools.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}
               </select>
             </div>
             <div>
@@ -3725,19 +3793,19 @@
       tbody.innerHTML = p.rows.map((r, i) => `
         <tr class="hover:bg-red-50/40 even:bg-slate-50/50 transition-colors">
           <td class="px-3.5 py-3 text-slate-500 font-medium">${p.start + i + 1}</td>
-          <td class="px-3.5 py-3 whitespace-nowrap text-slate-600">${r.tanggal_pengambilan}</td>
-          <td class="px-3.5 py-3 font-mono font-bold text-slate-800">${r.nomor_transaksi}</td>
-          <td class="px-3.5 py-3 font-mono font-bold text-[#e11d2a]">${r.nomor_sertifikat}</td>
-          <td class="px-3.5 py-3 font-semibold text-slate-900">${r.nama_siswa}</td>
-          <td class="px-3.5 py-3 font-mono text-slate-600">${r.nisn}</td>
-          <td class="px-3.5 py-3 font-mono text-slate-600">${r.npsn}</td>
-          <td class="px-3.5 py-3 text-slate-700">${r.nama_sekolah}</td>
-          <td class="px-3.5 py-3 text-slate-600">${r.nama_ibu}</td>
-          <td class="px-3.5 py-3 font-medium text-slate-800">${r.nama_pengambil}</td>
-          <td class="px-3.5 py-3 font-mono text-slate-600">${r.nomor_hp}</td>
+          <td class="px-3.5 py-3 whitespace-nowrap text-slate-600">${esc(r.tanggal_pengambilan)}</td>
+          <td class="px-3.5 py-3 font-mono font-bold text-slate-800">${esc(r.nomor_transaksi)}</td>
+          <td class="px-3.5 py-3 font-mono font-bold text-[#e11d2a]">${esc(r.nomor_sertifikat)}</td>
+          <td class="px-3.5 py-3 font-semibold text-slate-900">${esc(r.nama_siswa)}</td>
+          <td class="px-3.5 py-3 font-mono text-slate-600">${esc(r.nisn)}</td>
+          <td class="px-3.5 py-3 font-mono text-slate-600">${esc(r.npsn)}</td>
+          <td class="px-3.5 py-3 text-slate-700">${esc(r.nama_sekolah)}</td>
+          <td class="px-3.5 py-3 text-slate-600">${esc(r.nama_ibu)}</td>
+          <td class="px-3.5 py-3 font-medium text-slate-800">${esc(r.nama_pengambil)}</td>
+          <td class="px-3.5 py-3 font-mono text-slate-600">${esc(r.nomor_hp)}</td>
           <td class="px-3.5 py-3">
             <span class="px-2.5 py-1 rounded-full font-bold text-[10px] ${r.jenis_pengambilan === 'KOLEKTIF' ? 'bg-red-50 text-[#e11d2a] border border-red-200' : 'bg-slate-100 text-slate-800 border border-slate-200'}">
-              ${r.jenis_pengambilan}
+              ${esc(r.jenis_pengambilan)}
             </span>
           </td>
         </tr>
@@ -4392,7 +4460,7 @@
                 <label class="block text-xs font-bold text-slate-700 mb-1">${f.label}</label>
                 <select id="${f.id}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
                   <option value="">-- Pilih Kolom --</option>
-                  ${importedHeaders.map((h) => `<option value="${h}" ${h === f.def ? 'selected' : ''}>${h}</option>`).join('')}
+                  ${importedHeaders.map((h) => `<option value="${esc(h)}" ${h === f.def ? 'selected' : ''}>${esc(h)}</option>`).join('')}
                 </select>
               </div>
             `).join('')}
@@ -4495,12 +4563,12 @@
                 <tbody class="divide-y divide-slate-100">
                   ${valids.slice(0, 10).map((r) => `
                     <tr class="even:bg-slate-50/50">
-                      <td class="px-4 py-2.5 font-mono font-bold text-[#e11d2a]">${r.nomor_sertifikat}</td>
-                      <td class="px-4 py-2.5 font-semibold text-slate-900">${r.nama_siswa}</td>
-                      <td class="px-4 py-2.5 font-mono">${r.nisn}</td>
-                      <td class="px-4 py-2.5 font-mono">${r.npsn}</td>
-                      <td class="px-4 py-2.5">${r.nama_sekolah}</td>
-                      <td class="px-4 py-2.5">${r.nama_ibu}</td>
+                      <td class="px-4 py-2.5 font-mono font-bold text-[#e11d2a]">${esc(r.nomor_sertifikat)}</td>
+                      <td class="px-4 py-2.5 font-semibold text-slate-900">${esc(r.nama_siswa)}</td>
+                      <td class="px-4 py-2.5 font-mono">${esc(r.nisn)}</td>
+                      <td class="px-4 py-2.5 font-mono">${esc(r.npsn)}</td>
+                      <td class="px-4 py-2.5">${esc(r.nama_sekolah)}</td>
+                      <td class="px-4 py-2.5">${esc(r.nama_ibu)}</td>
                     </tr>
                   `).join('')}
                 </tbody>
@@ -4753,7 +4821,7 @@
         tone: 'warning',
         icon: 'key-round',
         body: `<label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">Password baru (minimal 6 karakter)</span><input type="text" id="dlg-reset-pw" class="${DLG_INPUT} font-mono" autocomplete="off" /></label>
-          <p class="text-[11px] text-slate-500 mt-2">Sampaikan password baru ini ke petugas yang bersangkutan.</p>`,
+          <p class="text-[11px] text-slate-500 mt-2">Sampaikan password ini ke petugas yang bersangkutan. Petugas wajib menggantinya saat login berikutnya.</p>`,
         actions: [
           { label: 'Batal', kind: 'secondary' },
           {
@@ -6205,7 +6273,7 @@
               <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${t ? esc(String(t.tanggal_pengambilan).slice(0, 10)) : '-'}</td>
               <td class="px-4 py-3">${badge}</td>
               <td class="px-4 py-3 text-center">
-                <button onclick="openBnbaForm(${Number(s.id)})" class="px-3 py-1 ${!d ? 'bg-[#e11d2a] hover:bg-red-700 text-white' : d.lengkap === false ? 'bg-amber-500 hover:bg-amber-600 text-white' : 'bg-slate-200 hover:bg-slate-300 text-slate-800'} rounded-full text-xs font-bold">${!d ? 'Isi BNBA' : d.lengkap === false ? 'Lengkapi' : 'Lihat / Ubah'}</button>
+                ${d && d.milik === false ? '<span class="text-[11px] text-slate-500">Diisi petugas lain</span>' : `<button onclick="openBnbaForm(${Number(s.id)})" class="px-3 py-1 ${!d ? 'bg-[#e11d2a] hover:bg-red-700 text-white' : d.lengkap === false ? 'bg-amber-500 hover:bg-amber-600 text-white' : 'bg-slate-200 hover:bg-slate-300 text-slate-800'} rounded-full text-xs font-bold">${!d ? 'Isi BNBA' : d.lengkap === false ? 'Lengkapi' : 'Lihat / Ubah'}</button>`}
               </td>
             </tr>`;
         }).join('');
@@ -6400,6 +6468,9 @@
             bnbaFill(d.isi, d.lengkap);
             const kurang = BNBA_KOLOM.filter((c) => c.tipe === 'nomor' && !d.isi[c.k]).map((c) => c.label);
             msg('warning', `Sudah diisi oleh ${d.diinput_oleh || '-'} (${d.waktu_input || '-'})${d.diubah_oleh ? `, terakhir diubah ${d.diubah_oleh} (${d.waktu_ubah})` : ''}. ${kurang.length ? 'PERLU DILENGKAPI: ' + kurang.join(', ') + '.' : 'Simpan untuk memperbarui.'}`);
+          } else if (!res.ok) {
+            msg('error', res.error || 'Data BNBA tidak bisa dibuka.');
+            if (res.code === 'AKSES') { const b = document.getElementById('bnba-save-btn'); b.disabled = true; b.classList.add('opacity-50'); }
           } else {
             document.getElementById('bnba-form-msg').className = 'hidden';
           }
@@ -6993,15 +7064,15 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
           <div class="space-y-1">
-            <p><span class="text-slate-500">Nomor Transaksi:</span> <strong class="font-mono">${trx.nomor_transaksi}</strong></p>
-            <p><span class="text-slate-500">Tanggal Pengambilan:</span> <strong>${trx.tanggal_pengambilan} WIB</strong></p>
-            <p><span class="text-slate-500">Jenis Pengambilan:</span> <strong>${trx.jenis_pengambilan}</strong></p>
+            <p><span class="text-slate-500">Nomor Transaksi:</span> <strong class="font-mono">${esc(trx.nomor_transaksi)}</strong></p>
+            <p><span class="text-slate-500">Tanggal Pengambilan:</span> <strong>${esc(trx.tanggal_pengambilan)} WIB</strong></p>
+            <p><span class="text-slate-500">Jenis Pengambilan:</span> <strong>${esc(trx.jenis_pengambilan)}</strong></p>
           </div>
           <div class="space-y-1">
-            <p><span class="text-slate-500">Nama Pengambil:</span> <strong>${trx.nama_pengambil}</strong></p>
-            <p><span class="text-slate-500">Nomor HP:</span> <strong class="font-mono">${trx.nomor_hp}</strong></p>
-            <p><span class="text-slate-500">Nama Sekolah/Instansi:</span> <strong>${trx.nama_instansi || '-'}</strong></p>
-            <p><span class="text-slate-500">Jumlah Sertifikat:</span> <strong>${trx.jumlah_sertifikat} Lembar</strong></p>
+            <p><span class="text-slate-500">Nama Pengambil:</span> <strong>${esc(trx.nama_pengambil)}</strong></p>
+            <p><span class="text-slate-500">Nomor HP:</span> <strong class="font-mono">${esc(trx.nomor_hp)}</strong></p>
+            <p><span class="text-slate-500">Nama Sekolah/Instansi:</span> <strong>${esc(trx.nama_instansi || '-')}</strong></p>
+            <p><span class="text-slate-500">Jumlah Sertifikat:</span> <strong>${esc(trx.jumlah_sertifikat)} Lembar</strong></p>
           </div>
         </div>
 
@@ -7021,11 +7092,11 @@
               ${trx.items.map((item, idx) => `
                 <tr class="even:bg-slate-50">
                   <td class="border border-slate-300 px-3 py-2 text-center">${idx + 1}</td>
-                  <td class="border border-slate-300 px-3 py-2 font-mono font-bold">${item.nomor_sertifikat}</td>
-                  <td class="border border-slate-300 px-3 py-2 font-semibold">${item.nama_siswa}</td>
-                  <td class="border border-slate-300 px-3 py-2 font-mono">${item.nisn}</td>
-                  <td class="border border-slate-300 px-3 py-2 font-mono">${item.npsn || '-'}</td>
-                  <td class="border border-slate-300 px-3 py-2">${item.nama_sekolah}</td>
+                  <td class="border border-slate-300 px-3 py-2 font-mono font-bold">${esc(item.nomor_sertifikat)}</td>
+                  <td class="border border-slate-300 px-3 py-2 font-semibold">${esc(item.nama_siswa)}</td>
+                  <td class="border border-slate-300 px-3 py-2 font-mono">${esc(item.nisn)}</td>
+                  <td class="border border-slate-300 px-3 py-2 font-mono">${esc(item.npsn || '-')}</td>
+                  <td class="border border-slate-300 px-3 py-2">${esc(item.nama_sekolah)}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -7040,11 +7111,11 @@
         <div class="grid grid-cols-2 gap-8 pt-8 text-center text-xs">
           <div>
             <p class="mb-16">Petugas Penyerah,</p>
-            <p class="font-bold underline">${trx.nama_petugas || 'Petugas Loket'}</p>
+            <p class="font-bold underline">${esc(trx.nama_petugas || 'Petugas Loket')}</p>
           </div>
           <div>
             <p class="mb-16">Penerima Sertifikat,</p>
-            <p class="font-bold underline">${trx.nama_pengambil}</p>
+            <p class="font-bold underline">${esc(trx.nama_pengambil)}</p>
           </div>
         </div>
       `;
