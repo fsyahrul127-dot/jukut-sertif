@@ -131,6 +131,22 @@
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     }
 
+    /* Kotak pilih yang bisa diketik (combobox) */
+    .js-combo { position: relative; min-width: 0; }
+    .js-combo > input { width: 100%; padding-right: 2.25rem; text-overflow: ellipsis; cursor: pointer; }
+    .js-combo > input:focus { background-color: #fff; outline: none; box-shadow: 0 0 0 2px #e11d2a; cursor: text; }
+    .js-combo > input::placeholder { color: #94a3b8; opacity: 1; }
+    .js-combo > .js-combo-asli { display: none; }
+    .js-combo > button { position: absolute; top: 0; bottom: 0; right: 0; width: 2.25rem; display: flex; align-items: center; justify-content: center; color: #64748b; }
+    .js-combo > .js-combo-x { display: none; color: #e11d2a; }
+    .js-combo.terisi:not(.buka) > .js-combo-x { display: flex; }
+    .js-combo.terisi:not(.buka) > .js-combo-v { display: none; }
+    .js-combo.terisi:not(.buka) > input { font-weight: 600; }
+    .js-combo-list { position: absolute; z-index: 45; overflow-y: auto; overscroll-behavior: contain; padding: .375rem; background: #fff; border: 1px solid #e2e8f0; border-radius: .875rem; box-shadow: 0 12px 32px rgba(15, 23, 42, .16); animation: js-fade-in .15s ease-out both; }
+    .js-combo-o { padding: .6rem .75rem; border-radius: .6rem; font-size: .875rem; line-height: 1.25rem; color: #0f172a; cursor: pointer; overflow-wrap: anywhere; }
+    .js-combo-o:hover, .js-combo-o.aktif { background: #f1f5f9; }
+    .js-combo-o[aria-selected="true"] { color: #e11d2a; font-weight: 700; }
+    .js-combo-kosong { padding: .9rem .75rem; font-size: .875rem; color: #64748b; }
     /* Pengaturan Cetak A4 */
     @media print {
       @page {
@@ -420,6 +436,15 @@
             MASUK KE SISTEM
           </button>
         </form>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button type="button" onclick="lupaPassword()" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold transition">
+            <i data-lucide="key-round" class="w-4 h-4 text-[#e11d2a]"></i><span>Lupa Password</span>
+          </button>
+          <button type="button" onclick="daftarAkunPetugas()" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold transition">
+            <i data-lucide="user-plus" class="w-4 h-4 text-[#e11d2a]"></i><span>Daftar Akun Petugas</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -707,6 +732,167 @@
       }) || !!document.querySelector('#pj-modal, #bnba-modal, #mon-modal, #pj-cek-modal');
     }
 
+    // =========================================================================
+    // KOTAK PILIH YANG BISA DIKETIK (COMBOBOX) — untuk saringan berisi banyak data (sekolah, koordinator, kab/kota).
+    // <select> aslinya tetap ada (disembunyikan) dan tetap menjadi sumber nilai, jadi kode saringan tidak berubah.
+    // =========================================================================
+    const comboRapi = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+    let comboBuka = null;   // combobox yang daftarnya sedang terbuka
+
+    function pasangCombo(id, nama, lebar = '') {
+      const sel = document.getElementById(id);
+      if (!sel || sel.combo) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'js-combo no-print ' + lebar;
+      wrap.innerHTML = `
+        <input type="text" id="${id}-ketik" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="js-combo-list" aria-label="${esc(nama)}" autocomplete="off" autocapitalize="none" spellcheck="false" class="${esc(sel.className)}" />
+        <button type="button" tabindex="-1" class="js-combo-x" aria-label="Hapus pilihan ${esc(nama)}"><i data-lucide="x" class="w-4 h-4"></i></button>
+        <button type="button" tabindex="-1" class="js-combo-v" aria-label="Buka daftar ${esc(nama)}"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>`;
+      sel.before(wrap);
+      wrap.appendChild(sel);
+      sel.classList.add('js-combo-asli');
+      sel.tabIndex = -1;
+      sel.setAttribute('aria-hidden', 'true');
+      const inp = wrap.querySelector('input');
+      const c = { sel, wrap, inp, nama, list: null, hasil: [], aktif: -1, diketik: false };
+      sel.combo = c;
+
+      c.label = () => { const o = sel.options[sel.selectedIndex] || sel.options[0]; return o ? o.textContent.trim() : ''; };
+      c.sync = () => {
+        wrap.classList.toggle('terisi', !!sel.value);
+        inp.title = c.label();
+        if (comboBuka === c) { inp.placeholder = c.label(); c.isi(); } else inp.value = c.label();
+      };
+      c.isi = () => {
+        const kata = c.diketik ? comboRapi(inp.value).split(' ').filter(Boolean) : [];
+        const semua = [...sel.options].map((o) => ({ v: o.value, t: o.textContent.trim() }));
+        c.hasil = kata.length ? semua.filter((o) => { const t = comboRapi(o.t); return o.v && kata.every((k) => t.includes(k)); }) : semua;
+        // yang awal katanya cocok ditampilkan lebih dulu (ketik 46: SEKOLAH 46 sebelum SEKOLAH 146)
+        if (kata.length) {
+          const pas = (o) => { const t = ' ' + comboRapi(o.t); return kata.every((k) => t.includes(' ' + k)); };
+          c.hasil = [...c.hasil.filter(pas), ...c.hasil.filter((o) => !pas(o))];
+        }
+        c.aktif = kata.length ? (c.hasil.length ? 0 : -1) : c.hasil.findIndex((o) => o.v === sel.value);
+        c.list.innerHTML = c.hasil.map((o, i) => `<div role="option" id="js-combo-o${i}" data-i="${i}" aria-selected="${o.v === sel.value}" class="js-combo-o">${esc(o.t)}</div>`).join('') ||
+          '<div class="js-combo-kosong">Tidak ditemukan. Coba kata lain.</div>';
+        c.list.scrollTop = 0;
+        c.sorot();
+        c.letak();
+      };
+      c.sorot = () => {
+        const lama = c.list.querySelector('.aktif');
+        if (lama) lama.classList.remove('aktif');
+        const el = c.list.children[c.aktif];
+        if (c.aktif < 0 || !el) { inp.removeAttribute('aria-activedescendant'); return; }
+        el.classList.add('aktif');
+        inp.setAttribute('aria-activedescendant', el.id);
+        if (el.offsetTop < c.list.scrollTop) c.list.scrollTop = el.offsetTop;
+        else if (el.offsetTop + el.offsetHeight > c.list.scrollTop + c.list.clientHeight) c.list.scrollTop = el.offsetTop + el.offsetHeight - c.list.clientHeight;
+      };
+      // Daftar ditempel di bawah kotak; bila ruang di bawah sempit (misalnya tertutup keyboard HP), dipindah ke atasnya
+      c.letak = () => {
+        const r = inp.getBoundingClientRect();
+        const vv = window.visualViewport;
+        const atas = vv ? vv.offsetTop : 0;
+        const tinggi = vv ? vv.height : window.innerHeight;
+        const lebarLayar = document.documentElement.clientWidth;
+        const bawah = atas + tinggi - r.bottom - 12;
+        const diAtas = r.top - atas - 12;
+        const naik = bawah < 200 && diAtas > bawah;
+        const st = c.list.style;
+        st.maxHeight = Math.max(120, Math.min(300, naik ? diAtas : bawah)) + 'px';
+        const lebar = Math.min(Math.max(r.width, 280), lebarLayar - 16);
+        st.width = lebar + 'px';
+        st.left = Math.max(8, Math.min(r.left, lebarLayar - lebar - 8)) + window.scrollX + 'px';
+        st.top = (naik ? r.top - 6 - c.list.offsetHeight : r.bottom + 6) + window.scrollY + 'px';
+      };
+      c.buka = (diketik) => {
+        if (comboBuka === c) return;
+        if (comboBuka) comboBuka.tutup();
+        comboBuka = c;
+        c.diketik = !!diketik;
+        inp.placeholder = c.label();
+        if (!diketik) inp.value = '';
+        c.list = document.createElement('div');
+        c.list.id = 'js-combo-list';
+        c.list.className = 'js-combo-list no-print';
+        c.list.setAttribute('role', 'listbox');
+        c.list.setAttribute('aria-label', nama);
+        c.list.addEventListener('mousedown', (e) => e.preventDefault());   // kotak ketik tetap aktif
+        c.list.addEventListener('click', (e) => {
+          const o = e.target.closest('.js-combo-o');
+          if (o) { c.pilih(c.hasil[Number(o.dataset.i)].v); inp.blur(); }
+        });
+        document.body.appendChild(c.list);
+        inp.setAttribute('aria-expanded', 'true');
+        wrap.classList.add('buka');
+        c.isi();
+      };
+      c.tutup = () => {
+        if (comboBuka !== c) return;
+        comboBuka = null;
+        c.list.remove();
+        c.list = null;
+        c.diketik = false;
+        inp.setAttribute('aria-expanded', 'false');
+        inp.removeAttribute('aria-activedescendant');
+        wrap.classList.remove('buka');
+        c.sync();
+      };
+      c.pilih = (v) => {
+        const berubah = sel.value !== v;
+        sel.value = v;
+        c.tutup();
+        c.sync();
+        if (berubah) sel.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+
+      inp.addEventListener('focus', () => { if (comboBuka !== c) inp.select(); });
+      inp.addEventListener('click', () => c.buka(false));
+      inp.addEventListener('blur', () => c.tutup());
+      // ketikan di kotak ini jangan ikut dianggap perubahan saringan; saringan baru jalan setelah dipilih
+      inp.addEventListener('change', (e) => e.stopPropagation());
+      inp.addEventListener('input', (e) => {
+        e.stopPropagation();
+        if (comboBuka !== c) c.buka(true); else { c.diketik = true; c.isi(); }
+      });
+      inp.addEventListener('keydown', (e) => {
+        const terbuka = comboBuka === c;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (!terbuka) { c.buka(false); return; }
+          if (!c.hasil.length) return;
+          c.aktif = Math.max(0, Math.min(c.hasil.length - 1, c.aktif + (e.key === 'ArrowDown' ? 1 : -1)));
+          c.sorot();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (terbuka) { if (c.hasil[c.aktif]) { c.pilih(c.hasil[c.aktif].v); inp.select(); } } else c.buka(false);
+        } else if (e.key === 'Escape' && terbuka) {
+          e.stopPropagation();
+          c.tutup();
+          inp.select();
+        }
+      });
+      const tombol = (kelas, fn) => {
+        const b = wrap.querySelector(kelas);
+        b.addEventListener('mousedown', (e) => e.preventDefault());
+        b.addEventListener('click', fn);
+      };
+      tombol('.js-combo-x', () => { c.pilih(''); inp.blur(); });
+      tombol('.js-combo-v', () => { if (comboBuka === c) { inp.blur(); c.tutup(); } else { inp.focus(); c.buka(false); } });
+      sel.addEventListener('change', c.sync);
+      new MutationObserver(c.sync).observe(sel, { childList: true });   // isi pilihan datang belakangan dari server
+      c.sync();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // Halaman berganti / layar berubah ukuran saat daftar terbuka
+    function comboRapikan() {
+      if (!comboBuka) return;
+      if (comboBuka.inp.isConnected) comboBuka.letak(); else comboBuka.tutup();
+    }
+    window.addEventListener('resize', comboRapikan);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', comboRapikan);
     // =========================================================================
     // FILTER JUMLAH BARIS (10 / 20 / 25 / 100) + HALAMAN — sama untuk semua tabel
     // Pilihan tiap tabel diingat di perangkat ini.
@@ -2001,6 +2187,130 @@
       });
     }
 
+    // ---- Daftar akun petugas & lupa password (dari halaman login). Baru berlaku setelah disetujui ADMIN. ----
+    const isianAkun = (id, label, attr, bantuan = '') => `<label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">${label}</span><input id="${id}" class="${DLG_INPUT}" ${attr} />${bantuan ? `<span class="block text-xs text-slate-500 mt-1">${bantuan}</span>` : ''}</label>`;
+
+    function hpSalah(v) {
+      const d = String(v || '').replace(/\D/g, '').replace(/^62/, '0').replace(/^8/, '08');
+      return /^08\d{8,11}$/.test(d) ? '' : 'Nomor WhatsApp tidak benar. Contoh: 081234567890.';
+    }
+
+    // Kirim formulir ke server. Hasil: balasan server, atau null bila gagal (pesan sudah ditampilkan di formulir).
+    async function kirimPermintaanAkun(d, isi) {
+      d.message('');
+      d.busy(true, 'Mengirim...');
+      let res;
+      try {
+        res = await apiPost(isi, 30000);
+      } catch (err) {
+        d.busy(false);
+        d.message('Tidak dapat terhubung ke server. Periksa internet lalu coba lagi.');
+        return null;
+      }
+      d.busy(false);
+      if (!res.ok) { d.message(res.error || 'Permintaan gagal dikirim.'); return null; }
+      return res;
+    }
+
+    function daftarAkunPetugas() {
+      openDialog({
+        title: 'Daftar Akun Petugas',
+        subtitle: 'Akun bisa dipakai setelah disetujui admin',
+        tone: 'info',
+        icon: 'user-plus',
+        body: `
+          <form class="space-y-3" onsubmit="return false" autocomplete="off">
+            ${isianAkun('dlg-da-nama', 'Nama lengkap', 'type="text" maxlength="100" autocomplete="name"')}
+            ${isianAkun('dlg-da-hp', 'Nomor WhatsApp', 'type="tel" inputmode="tel" maxlength="20" placeholder="081234567890" autocomplete="tel"')}
+            ${isianAkun('dlg-da-user', 'Username', 'type="text" maxlength="40" autocapitalize="none" spellcheck="false" autocomplete="username"', 'Huruf kecil dan angka, tanpa spasi. Dipakai untuk masuk.')}
+            ${isianAkun('dlg-da-pw', 'Password (minimal 8 karakter, huruf dan angka)', 'type="password" autocomplete="new-password"')}
+            ${isianAkun('dlg-da-pw2', 'Ketik ulang password', 'type="password" autocomplete="new-password"')}
+          </form>`,
+        actions: [
+          { label: 'Batal', kind: 'secondary' },
+          {
+            label: 'Daftar', kind: 'primary', onClick: async (d) => {
+              const nama = d.$('#dlg-da-nama').value.trim();
+              const hp = d.$('#dlg-da-hp').value.trim();
+              const username = d.$('#dlg-da-user').value.trim().toLowerCase();
+              const password = d.$('#dlg-da-pw').value;
+              if (nama.length < 3) { d.message('Nama lengkap wajib diisi.'); return false; }
+              if (hpSalah(hp)) { d.message(hpSalah(hp)); return false; }
+              if (!/^[a-z0-9._-]{3,40}$/.test(username)) { d.message('Username 3-40 karakter, hanya huruf, angka, titik, minus, garis bawah.'); return false; }
+              const lemah = passwordLemah(password, username);
+              if (lemah) { d.message(lemah.replace('Password baru', 'Password')); return false; }
+              if (password !== d.$('#dlg-da-pw2').value) { d.message('Ketik ulang password tidak sama.'); return false; }
+              const res = await kirimPermintaanAkun(d, { action: 'akun_daftar', nama, hp, username, password });
+              if (!res) return false;
+              openDialog({
+                title: 'Pendaftaran Terkirim',
+                tone: 'success',
+                body: `<p class="leading-relaxed">Akun <strong class="font-mono">${esc(username)}</strong> menunggu persetujuan admin. Beri tahu admin bahwa Anda sudah mendaftar. Setelah disetujui, masuk dengan username dan password yang tadi dibuat.</p>`,
+                actions: [{ label: 'Mengerti', kind: 'primary' }]
+              });
+              return true;
+            }
+          }
+        ]
+      });
+    }
+
+    function lupaPassword() {
+      openDialog({
+        title: 'Lupa Password',
+        subtitle: 'Password baru berlaku setelah disetujui admin',
+        tone: 'info',
+        icon: 'key-round',
+        body: `
+          <form class="space-y-3" onsubmit="return false" autocomplete="off">
+            ${isianAkun('dlg-lp-user', 'Username', 'type="text" maxlength="40" autocapitalize="none" spellcheck="false" autocomplete="username"', 'Lupa username juga? Tanyakan ke admin.')}
+            ${isianAkun('dlg-lp-hp', 'Nomor WhatsApp', 'type="tel" inputmode="tel" maxlength="20" placeholder="081234567890" autocomplete="tel"')}
+            ${isianAkun('dlg-lp-pw', 'Password baru (minimal 8 karakter, huruf dan angka)', 'type="password" autocomplete="new-password"')}
+            ${isianAkun('dlg-lp-pw2', 'Ketik ulang password baru', 'type="password" autocomplete="new-password"')}
+            <p class="text-xs leading-relaxed text-slate-500">Khusus akun petugas. Password admin hanya bisa diubah oleh admin lain.</p>
+          </form>`,
+        actions: [
+          { label: 'Batal', kind: 'secondary' },
+          {
+            label: 'Kirim', kind: 'primary', onClick: async (d) => {
+              const username = d.$('#dlg-lp-user').value.trim().toLowerCase();
+              const hp = d.$('#dlg-lp-hp').value.trim();
+              const password = d.$('#dlg-lp-pw').value;
+              if (!/^[a-z0-9._-]{3,40}$/.test(username)) { d.message('Username tidak benar. Periksa lagi penulisannya.'); return false; }
+              if (hpSalah(hp)) { d.message(hpSalah(hp)); return false; }
+              const lemah = passwordLemah(password, username);
+              if (lemah) { d.message(lemah); return false; }
+              if (password !== d.$('#dlg-lp-pw2').value) { d.message('Ketik ulang password baru tidak sama.'); return false; }
+              const res = await kirimPermintaanAkun(d, { action: 'akun_lupa', username, hp, password });
+              if (!res) return false;
+              const kode = String(res.kode || '');
+              openDialog({
+                title: 'Sebutkan Kode Ini ke Admin',
+                subtitle: `Akun ${esc(username)}`,
+                tone: 'success',
+                icon: 'key-round',
+                dismissable: false,
+                body: `
+                  <p class="text-center text-4xl font-black font-mono tracking-[0.2em] text-slate-900 bg-slate-50 border border-slate-200 rounded-2xl py-5 select-all">${esc(kode.slice(0, 3))} ${esc(kode.slice(3))}</p>
+                  <p class="leading-relaxed mt-3">Hubungi admin dan sebutkan 6 angka ini. Setelah admin menyetujui, masuk dengan password baru Anda. Kode berlaku 3 hari.</p>
+                  <p class="text-xs leading-relaxed text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 mt-3">Kode ini hanya tampil sekali. Catat dulu sebelum ditutup, dan berikan hanya ke admin.</p>`,
+                actions: [
+                  {
+                    label: 'Salin Kode', kind: 'secondary', onClick: async (k) => {
+                      try { await navigator.clipboard.writeText(kode); k.message('Kode sudah disalin.', 'success'); } catch (err) { k.message('Tidak bisa menyalin otomatis. Catat kodenya.'); }
+                      return false;
+                    }
+                  },
+                  { label: 'Sudah Dicatat', kind: 'primary' }
+                ]
+              });
+              return true;
+            }
+          }
+        ]
+      });
+    }
+
     async function logout() {
       const user = getCurrentUser();
       const pending = getDB(DB_KEYS.QUEUE).length;
@@ -2012,6 +2322,7 @@
       // Data siswa & transaksi tidak ditinggal di perangkat (kecuali masih ada yang belum terkirim).
       if (!pending) clearLocalData();
       Object.assign(lolosState, { q: '', koordinator: '', status: '', page: 1, koorList: null, jumlah: 0, res: null, error: '', reqId: lolosState.reqId + 1 });
+      permintaanAkun = [];
       showLandingPage();
       if (user && user.token) {
         try {
@@ -2072,6 +2383,7 @@
     // C. NAVIGASI & RENDER SIDEBAR
     // =========================================================================
     let currentPage = 'dashboard';
+    let permintaanAkun = [];   // khusus ADMIN: pendaftaran akun & lupa password yang menunggu
     let collectiveQueue = [];
     let chartInstances = {};
 
@@ -2107,6 +2419,7 @@
       renderSidebar();
       navigateTo(initialMenu);
       updateSyncBadge();
+      if (user.role === 'ADMIN' && initialMenu !== 'users') loadPermintaanAkun();
     }
 
     function renderSidebar() {
@@ -2149,6 +2462,7 @@
             }">
             <i data-lucide="${m.icon}" class="w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}"></i>
             <span>${m.label}</span>
+            ${m.id === 'users' && permintaanAkun.length ? `<span class="ml-auto min-w-[22px] px-1.5 py-0.5 rounded-full text-[11px] font-black text-center ${active ? 'bg-white text-[#e11d2a]' : 'bg-[#e11d2a] text-white'}" title="Permintaan akun menunggu">${permintaanAkun.length}</span>` : ''}
           </button>
         `;
       }).join('');
@@ -2185,6 +2499,7 @@
         toggleMobileMenu();
       }
 
+      if (comboBuka) comboBuka.tutup();
       const container = document.getElementById('page-container');
       // Animasi masuk halaman hanya saat berpindah/membuka halaman (bukan saat diperbarui otomatis)
       if (!opts.silent) {
@@ -2951,9 +3266,24 @@
 
             <div class="lg:col-span-2 space-y-4">
               <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 space-y-3">
-                <h2 class="font-bold text-slate-900">2. Cari &amp; Tambah Sertifikat (No. Sertifikat / Nama Siswa / Sekolah / NPSN)</h2>
+                <h2 class="font-bold text-slate-900">2. Cari &amp; Tambah Sertifikat</h2>
+                <p class="text-xs text-slate-500">Pilih koordinator atau kategori untuk mengambil sekaligus, atau ketik nomor sertifikat / nama / sekolah. Keduanya bisa digabung.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="min-w-0 sm:col-span-2">
+                    <span class="block text-xs font-bold text-slate-700 mb-1">Koordinator</span>
+                    <select id="col-f-koor" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
+                  </div>
+                  <div class="min-w-0">
+                    <span class="block text-xs font-bold text-slate-700 mb-1">Kategori 1</span>
+                    <select id="col-f-kat1" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
+                  </div>
+                  <div class="min-w-0">
+                    <span class="block text-xs font-bold text-slate-700 mb-1">Kategori 2</span>
+                    <select id="col-f-kat2" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
+                  </div>
+                </div>
                 <form id="col-add-form" class="flex flex-col sm:flex-row gap-3">
-                  <input type="text" id="col-cert-input" required placeholder="Ketik Nomor Sertifikat / Nama Siswa / Nama Sekolah / NPSN..."
+                  <input type="text" id="col-cert-input" placeholder="No. sertifikat / nama / sekolah / NPSN..."
                     class="flex-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none" />
                   <button type="submit" class="px-5 py-2.5 bg-[#e11d2a] hover:bg-red-700 text-white rounded-full text-xs sm:text-sm font-bold shrink-0 shadow-md shadow-red-600/20">
                     + CARI / TAMBAH
@@ -3002,92 +3332,182 @@
 
       renderCollectiveQueueTable();
 
+      Object.assign(colFilter, { koor: '', kat1: '', kat2: '' });
+      colHasil = null;
+      isiColFilter();
+      COL_SARING.forEach(([k, id, nama]) => {
+        pasangCombo(id, nama);
+        document.getElementById(id).addEventListener('change', (e) => { colFilter[k] = e.target.value; isiColFilter(); colCari(); });
+      });
+
       document.getElementById('col-add-form').addEventListener('submit', function (e) {
         e.preventDefault();
         const input = document.getElementById('col-cert-input');
         const keyword = input.value.trim().toLowerCase();
-        const pickerBox = document.getElementById('col-search-picker');
-        if (!keyword) return;
-
-        const students = getDB(DB_KEYS.STUDENTS);
-
-        const exactCert = students.find((s) => s.nomor_sertifikat.toLowerCase() === keyword);
+        if (!keyword && !colAdaSaring()) {
+          setCollectiveAlert('error', 'Ketik nomor sertifikat / nama / sekolah, atau pilih koordinator / kategori dulu.');
+          return;
+        }
+        const exactCert = keyword && getDB(DB_KEYS.STUDENTS).find((s) => s.nomor_sertifikat.toLowerCase() === keyword);
         if (exactCert) {
           addStudentToCollectiveQueue(exactCert.id);
           input.value = '';
-          pickerBox.innerHTML = '';
+          colCari();
           return;
         }
+        colCari(true);
+      });
+    }
 
-        const matches = students.filter(
-          (s) =>
-            s.nomor_sertifikat.toLowerCase().includes(keyword) ||
-            s.nama_siswa.toLowerCase().includes(keyword) ||
-            s.nisn.toLowerCase().includes(keyword) ||
-            (s.npsn && s.npsn.toLowerCase().includes(keyword)) ||
-            s.nama_sekolah.toLowerCase().includes(keyword)
-        );
+    // ---- Pencarian kolektif: teks + koordinator + kategori ----
+    const COL_MAKS = 800;   // batas server: paling banyak 800 sertifikat per transaksi
+    const COL_SARING = [['koor', 'col-f-koor', 'Koordinator'], ['kat1', 'col-f-kat1', 'Kategori 1'], ['kat2', 'col-f-kat2', 'Kategori 2']];
+    const colFilter = { koor: '', kat1: '', kat2: '' };
+    let colHasil = null;   // hasil pencarian yang sedang tampil (null = tidak ada)
 
-        if (matches.length === 0) {
-          pickerBox.innerHTML = '';
-          setCollectiveAlert('error', `Data siswa atau sekolah "${input.value.trim()}" tidak ditemukan.`);
-          return;
-        }
+    const colAdaSaring = () => !!(colFilter.koor || colFilter.kat1 || colFilter.kat2);
+    // Kategori gabungan seperti "PDP / BY SCHOOL" ikut ke kedua kategorinya
+    const colNilai = (s, k) => k === 'koor' ? [s.koordinator || '-'] : String((k === 'kat1' ? s.kategori_1 : s.kategori_2) || '-').split(/\s*\/\s*/).filter(Boolean);
+    const colCocok = (s, kecuali) => COL_SARING.every(([k]) => k === kecuali || !colFilter[k] || colNilai(s, k).includes(colFilter[k]));
 
-        if (matches.length === 1) {
-          addStudentToCollectiveQueue(matches[0].id);
-          input.value = '';
-          pickerBox.innerHTML = '';
-          return;
-        }
+    // Isi pilihan saling menyesuaikan: setelah koordinator dipilih, kategori yang tampil hanya milik koordinator itu (dan sebaliknya)
+    function isiColFilter() {
+      const students = getDB(DB_KEYS.STUDENTS);
+      COL_SARING.forEach(([k, id, nama]) => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const belum = new Map();
+        students.forEach((s) => {
+          if (!colCocok(s, k)) return;
+          const n = s.status_sertifikat === 'BELUM DIAMBIL' ? 1 : 0;
+          new Set(colNilai(s, k)).forEach((v) => belum.set(v, (belum.get(v) || 0) + n));
+        });
+        if (colFilter[k] && !belum.has(colFilter[k])) belum.set(colFilter[k], 0);
+        const daftar = [...belum].sort((a, b) => (a[0] === '-') - (b[0] === '-') || a[0].localeCompare(b[0]));
+        sel.innerHTML = `<option value="">Semua ${nama.toLowerCase()}</option>` + daftar.map(([v, n]) =>
+          `<option value="${esc(v)}" ${v === colFilter[k] ? 'selected' : ''}>${esc(v === '-' ? `(tanpa ${nama.toLowerCase()})` : v)} — ${n ? n.toLocaleString('id-ID') + ' belum diambil' : 'sudah diambil semua'}</option>`).join('');
+      });
+    }
 
-        window.__colSearchMatches = matches;
-        const availableCount = matches.filter(
-          (m) => m.status_sertifikat === 'BELUM DIAMBIL' && !collectiveQueue.some((q) => q.id === m.id)
-        ).length;
+    function colHapusSaring() {
+      Object.assign(colFilter, { koor: '', kat1: '', kat2: '' });
+      const input = document.getElementById('col-cert-input');
+      if (input) input.value = '';
+      isiColFilter();
+      colCari();
+    }
 
-        pickerBox.innerHTML = `
-          <div class="mt-2 border border-slate-200 rounded-2xl overflow-hidden bg-slate-50">
-            <div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-bold text-slate-700">Ditemukan ${matches.length} siswa (${availableCount} siap diambil)</span>
-              <div class="flex items-center gap-2">
-                ${availableCount > 0 ? `
-                  <button type="button" onclick="addAllMatchesToCollectiveQueue()" class="px-3 py-1 bg-[#e11d2a] hover:bg-red-700 text-white rounded-full text-xs font-bold transition">
-                    + Tambah Semua (${availableCount})
-                  </button>
-                ` : ''}
-                <button type="button" onclick="document.getElementById('col-search-picker').innerHTML=''" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-full text-xs font-bold">
-                  Tutup
+    // dariTombol = tombol CARI ditekan (boleh menampilkan pesan dan langsung menambah bila hanya satu yang cocok)
+    function colCari(dariTombol = false) {
+      const input = document.getElementById('col-cert-input');
+      if (!input) return;
+      const keyword = input.value.trim().toLowerCase();
+      if (!keyword && !colAdaSaring()) { colHasil = null; renderColHasil(); return; }
+      const hasil = getDB(DB_KEYS.STUDENTS).filter((s) => colCocok(s) && (!keyword ||
+        s.nomor_sertifikat.toLowerCase().includes(keyword) ||
+        s.nama_siswa.toLowerCase().includes(keyword) ||
+        s.nisn.toLowerCase().includes(keyword) ||
+        (s.npsn && s.npsn.toLowerCase().includes(keyword)) ||
+        s.nama_sekolah.toLowerCase().includes(keyword)));
+
+      if (dariTombol && hasil.length === 0) {
+        colHasil = null;
+        renderColHasil();
+        setCollectiveAlert('error', `Data siswa atau sekolah "${input.value.trim()}" tidak ditemukan${colAdaSaring() ? ' pada koordinator / kategori yang dipilih' : ''}.`);
+        return;
+      }
+      if (dariTombol && hasil.length === 1 && !colAdaSaring()) {
+        addStudentToCollectiveQueue(hasil[0].id);
+        input.value = '';
+        colHasil = null;
+        renderColHasil();
+        return;
+      }
+      // yang belum diambil di atas; bila memakai koordinator / kategori, diurutkan per sekolah lalu nama
+      const sudah = (s) => (s.status_sertifikat === 'SUDAH DIAMBIL' ? 1 : 0);
+      const saring = colAdaSaring();
+      hasil.sort((a, b) => sudah(a) - sudah(b) || (saring ? a.nama_sekolah.localeCompare(b.nama_sekolah) || a.nama_siswa.localeCompare(b.nama_siswa) : 0));
+      colHasil = hasil.map((s) => s.id);
+      pgReset('colcari');
+      renderColHasil();
+    }
+
+    // Data terbaru dari hasil pencarian (status bisa berubah karena sinkron otomatis)
+    function colBaris() {
+      const byId = new Map(getDB(DB_KEYS.STUDENTS).map((s) => [s.id, s]));
+      return (colHasil || []).map((id) => byId.get(id)).filter(Boolean);
+    }
+
+    function renderColHasil() {
+      const pickerBox = document.getElementById('col-search-picker');
+      if (!pickerBox) return;
+      if (!colHasil) { pickerBox.innerHTML = ''; return; }
+      const semua = colBaris();
+      if (!semua.length) {
+        pickerBox.innerHTML = '<p class="mt-2 px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50 text-xs text-slate-500">Tidak ada siswa yang cocok.</p>';
+        return;
+      }
+      const antre = new Set(collectiveQueue.map((q) => q.id));
+      const siap = semua.filter((s) => s.status_sertifikat === 'BELUM DIAMBIL' && !antre.has(s.id)).length;
+      const sudah = semua.filter((s) => s.status_sertifikat === 'SUDAH DIAMBIL').length;
+      const diAntrean = semua.length - siap - sudah;
+      const gulir = pickerBox.querySelector('#col-hasil-list')?.scrollTop || 0;
+      const p = pgSlice('colcari', semua);
+      pickerBox.innerHTML = `
+        <div class="mt-2 border border-slate-200 rounded-2xl overflow-hidden bg-slate-50">
+          <div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-slate-600"><strong class="text-slate-900">${semua.length.toLocaleString('id-ID')} siswa</strong>: ${siap.toLocaleString('id-ID')} siap diambil${diAntrean ? `, ${diAntrean.toLocaleString('id-ID')} di antrean` : ''}${sudah ? `, ${sudah.toLocaleString('id-ID')} sudah diambil` : ''}</span>
+            <div class="flex items-center gap-2">
+              ${siap > 0 ? `
+                <button type="button" onclick="addAllMatchesToCollectiveQueue()" class="px-3 py-1.5 bg-[#e11d2a] hover:bg-red-700 text-white rounded-full text-xs font-bold transition">
+                  + Tambah Semua (${siap.toLocaleString('id-ID')})
                 </button>
-              </div>
-            </div>
-            <div class="divide-y divide-slate-200/70 max-h-60 overflow-y-auto bg-white">
-              ${matches.slice(0, 40).map((st) => {
-                const inQueue = collectiveQueue.some((q) => q.id === st.id);
-                const isTaken = st.status_sertifikat === 'SUDAH DIAMBIL';
-                return `
-                  <div class="px-4 py-2.5 flex items-center justify-between gap-3 text-xs hover:bg-red-50/30">
-                    <div class="min-w-0">
-                      <span class="font-mono font-bold text-[#e11d2a]">${esc(st.nomor_sertifikat)}</span>
-                      <span class="font-bold text-slate-900 ml-1.5">${esc(st.nama_siswa)}</span>
-                      <p class="text-[11px] text-slate-500 truncate">NISN: ${esc(st.nisn)} &bull; NPSN: ${esc(st.npsn || '-')} &bull; ${esc(st.nama_sekolah)}</p>
-                      <p class="text-[10px] text-slate-600 truncate">Koord: <strong>${esc(st.koordinator || '-')}</strong> &bull; Kat 1: <strong class="text-[#e11d2a]">${esc(st.kategori_1 || '-')}</strong>${st.kategori_2 && st.kategori_2 !== '-' ? ` &bull; Kat 2: <strong>${esc(st.kategori_2)}</strong>` : ''}</p>
-                    </div>
-                    <div class="shrink-0">
-                      ${isTaken
-                        ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">SUDAH DIAMBIL</span>`
-                        : inQueue
-                        ? `<span class="px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px]">Di Antrean</span>`
-                        : `<button type="button" onclick="addStudentToCollectiveQueue(${st.id}, true)" class="px-3 py-1 bg-slate-900 hover:bg-[#e11d2a] text-white rounded-full font-bold transition">+ Tambah</button>`
-                      }
-                    </div>
-                  </div>
-                `;
-              }).join('')}
+              ` : ''}
+              <button type="button" onclick="colHapusSaring()" class="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-full text-xs font-bold">
+                Tutup
+              </button>
             </div>
           </div>
-        `;
-      });
+          <div id="col-hasil-list" class="divide-y divide-slate-200/70 max-h-80 overflow-y-auto bg-white">
+            ${p.rows.map((st) => `
+              <div class="px-4 py-2.5 flex items-center justify-between gap-3 text-xs hover:bg-red-50/30">
+                <div class="min-w-0">
+                  <span class="font-mono font-bold text-[#e11d2a]">${esc(st.nomor_sertifikat)}</span>
+                  <span class="font-bold text-slate-900 ml-1.5">${esc(st.nama_siswa)}</span>
+                  <p class="text-[11px] text-slate-500 ">${esc(st.nama_sekolah)} &bull; NISN ${esc(st.nisn)} &bull; NPSN ${esc(st.npsn || '-')}</p>
+                  <p class="text-[11px] text-slate-600">Koord: <strong>${esc(st.koordinator || '-')}</strong> &bull; Kat 1: <strong class="text-[#e11d2a]">${esc(st.kategori_1 || '-')}</strong>${st.kategori_2 && st.kategori_2 !== '-' ? ` &bull; Kat 2: <strong>${esc(st.kategori_2)}</strong>` : ''}</p>
+                </div>
+                <div class="shrink-0">
+                  ${st.status_sertifikat === 'SUDAH DIAMBIL'
+                    ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">SUDAH DIAMBIL</span>`
+                    : antre.has(st.id)
+                    ? `<span class="px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px]">Di Antrean</span>`
+                    : `<button type="button" onclick="addStudentToCollectiveQueue(${st.id}, true)" class="px-3 py-1 bg-slate-900 hover:bg-[#e11d2a] text-white rounded-full font-bold transition">+ Tambah</button>`
+                  }
+                </div>
+              </div>`).join('')}
+          </div>
+          <div class="px-4 py-3 border-t border-slate-200 bg-white">${pgBar('colcari', p, 'renderColHasil', 'siswa')}</div>
+        </div>`;
+      pickerBox.querySelector('#col-hasil-list').scrollTop = gulir;
+      lucide.createIcons();
+    }
+
+    // Isi "Nama Sekolah / Instansi" otomatis bila masih kosong: nama sekolah, atau nama koordinator bila sekolahnya bermacam-macam
+    function colIsiInstansi() {
+      const el = document.getElementById('col-instansi');
+      if (!el || el.value.trim() || !collectiveQueue.length) return;
+      const sekolah = new Set(collectiveQueue.map((q) => q.nama_sekolah.toLowerCase()));
+      const koor = new Set(collectiveQueue.map((q) => q.koordinator || '-'));
+      el.value = sekolah.size > 1 && koor.size === 1 && !koor.has('-') ? `KOORDINATOR ${collectiveQueue[0].koordinator}` : collectiveQueue[0].nama_sekolah;
+    }
+
+    // Peringatan bila isi antrean bercampur. Beda sekolah wajar selama koordinatornya sama dan memang dipilih lewat koordinator.
+    function colCampur() {
+      const sekolah = new Set(collectiveQueue.map((q) => q.nama_sekolah.toLowerCase())).size;
+      const koor = new Set(collectiveQueue.map((q) => q.koordinator || '-')).size;
+      if (colFilter.koor) return koor > 1 ? `PERINGATAN: daftar berisi siswa dari ${koor} koordinator berbeda. Pastikan pengambil berwenang.` : '';
+      return sekolah > 1 ? `PERINGATAN: daftar berisi siswa dari ${sekolah} sekolah berbeda. Pastikan pengambil berwenang.` : '';
     }
 
     function addStudentToCollectiveQueue(studentId, fromPicker = false) {
@@ -3106,69 +3526,46 @@
           'error',
           `DITOLAK: Sertifikat ${student.nomor_sertifikat} (${student.nama_siswa}) SUDAH DIAMBIL pada ${pickup?.tanggal_pengambilan || '-'} oleh ${pickup?.nama_pengambil || '-'}.`
         );
+        if (fromPicker) renderColHasil();
         return;
       }
 
-      const diffSchool =
-        collectiveQueue.length > 0 &&
-        collectiveQueue[0].nama_sekolah.toLowerCase() !== student.nama_sekolah.toLowerCase();
+      if (collectiveQueue.length >= COL_MAKS) {
+        setCollectiveAlert('error', `Daftar sudah penuh: paling banyak ${COL_MAKS} sertifikat per transaksi. Simpan dulu, lalu lanjutkan sisanya.`);
+        return;
+      }
 
       collectiveQueue.push(student);
-      const instansiEl = document.getElementById('col-instansi');
-      if (instansiEl && !instansiEl.value.trim() && collectiveQueue.length === 1) {
-        instansiEl.value = student.nama_sekolah;
-      }
-
+      colIsiInstansi();
       renderCollectiveQueueTable();
 
-      if (diffSchool) {
-        setCollectiveAlert(
-          'warning',
-          `PERINGATAN BEDA SEKOLAH: ${student.nama_siswa} berasal dari ${student.nama_sekolah} (berbeda dari sekolah sebelumnya). Pastikan pengambil berwenang.`
-        );
-      } else {
-        setCollectiveAlert('success', `Berhasil menambahkan ${student.nama_siswa} (${student.nomor_sertifikat}) ke daftar.`);
-      }
-
-      if (fromPicker) {
-        document.getElementById('col-add-form').dispatchEvent(new Event('submit'));
-      }
+      const campur = colCampur();
+      setCollectiveAlert(campur ? 'warning' : 'success', `Berhasil menambahkan ${student.nama_siswa} (${student.nomor_sertifikat}) ke daftar.${campur ? ' ' + campur : ''}`);
+      if (fromPicker) renderColHasil();
     }
 
     function addAllMatchesToCollectiveQueue() {
-      const matches = window.__colSearchMatches || [];
-      let added = 0;
-      let diffSchool = false;
-
-      matches.forEach((st) => {
-        if (st.status_sertifikat === 'BELUM DIAMBIL' && !collectiveQueue.some((q) => q.id === st.id)) {
-          if (collectiveQueue.length > 0 && collectiveQueue[0].nama_sekolah.toLowerCase() !== st.nama_sekolah.toLowerCase()) {
-            diffSchool = true;
-          }
-          collectiveQueue.push(st);
-          added++;
-        }
-      });
-
-      const instansiEl = document.getElementById('col-instansi');
-      if (instansiEl && !instansiEl.value.trim() && collectiveQueue.length > 0) {
-        instansiEl.value = collectiveQueue[0].nama_sekolah;
+      const antre = new Set(collectiveQueue.map((q) => q.id));
+      const siap = colBaris().filter((s) => s.status_sertifikat === 'BELUM DIAMBIL' && !antre.has(s.id));
+      const masuk = siap.slice(0, Math.max(0, COL_MAKS - collectiveQueue.length));
+      if (!siap.length) return;
+      if (!masuk.length) {
+        setCollectiveAlert('error', `Daftar sudah penuh: paling banyak ${COL_MAKS} sertifikat per transaksi. Simpan dulu, lalu lanjutkan sisanya.`);
+        return;
       }
-
+      collectiveQueue.push(...masuk);
+      colIsiInstansi();
       renderCollectiveQueueTable();
-      document.getElementById('col-search-picker').innerHTML = '';
-      document.getElementById('col-cert-input').value = '';
 
-      if (added > 0) {
-        setCollectiveAlert(
-          diffSchool ? 'warning' : 'success',
-          diffSchool
-            ? `Berhasil menambahkan ${added} sertifikat (PERINGATAN: terdapat sekolah yang berbeda di dalam daftar).`
-            : `Berhasil menambahkan ${added} sertifikat ke dalam antrean pengambilan.`
-        );
-      }
+      const sisa = siap.length - masuk.length;
+      const campur = colCampur();
+      setCollectiveAlert(sisa || campur ? 'warning' : 'success',
+        `Berhasil menambahkan ${masuk.length} sertifikat ke daftar.` +
+        (sisa ? ` ${sisa} belum masuk karena paling banyak ${COL_MAKS} per transaksi. Simpan dulu, lalu pilih lagi untuk sisanya.` : '') +
+        (campur ? ' ' + campur : ''));
+      if (sisa || colAdaSaring()) renderColHasil();
+      else { document.getElementById('col-cert-input').value = ''; colHasil = null; renderColHasil(); }
     }
-
     function setCollectiveAlert(type, text) {
       const box = document.getElementById('col-alert-box');
       if (!box) return;
@@ -3207,7 +3604,7 @@
           <td class="px-4 py-3 font-semibold text-slate-900 min-w-[150px]">${esc(st.nama_siswa)}</td>
           <td class="px-4 py-3 font-mono text-xs text-slate-600">${esc(st.nisn)}</td>
           <td class="px-4 py-3 font-mono text-xs text-slate-600">${esc(st.npsn || '-')}</td>
-          <td class="px-4 py-3 text-xs text-slate-600 min-w-[140px]">${esc(st.nama_sekolah)}</td>
+          <td class="px-4 py-3 text-xs text-slate-600 min-w-[140px]">${esc(st.nama_sekolah)}<span class="block text-[11px] text-slate-500">${esc(st.koordinator || '-')} &bull; ${esc(st.kategori_1 || '-')}</span></td>
           <td class="px-4 py-3 text-center">
             <button onclick="removeFromCollectiveQueue(${st.id})" class="px-3 py-1 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-full text-xs font-bold">
               Hapus
@@ -3222,6 +3619,7 @@
     function removeFromCollectiveQueue(id) {
       collectiveQueue = collectiveQueue.filter((item) => item.id !== id);
       renderCollectiveQueueTable();
+      renderColHasil();
     }
 
     async function clearCollectiveQueue() {
@@ -3229,6 +3627,7 @@
       collectiveQueue = [];
       pgReset('col');
       renderCollectiveQueueTable();
+      renderColHasil();
     }
 
     async function confirmCollectivePickup() {
@@ -3246,8 +3645,10 @@
         setCollectiveAlert('error', 'Daftar sertifikat masih kosong. Tambahkan minimal 1 sertifikat.');
         return;
       }
-      if (!(await confirmDialog(`<div class="space-y-2"><p>Simpan pengambilan <strong>${collectiveQueue.length} sertifikat</strong> sekaligus?</p>
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-0.5"><p>Pengambil: <strong>${esc(nama_pengambil)}</strong> (${esc(nomor_hp)})</p><p>Instansi: <strong>${esc(nama_instansi || collectiveQueue[0].nama_sekolah)}</strong></p><p>Hubungan: <strong>${esc(hubungan_pengambil)}</strong></p></div></div>`,
+      const koorAntre = [...new Set(collectiveQueue.map((q) => q.koordinator || '-'))];
+      const sekolahAntre = new Set(collectiveQueue.map((q) => q.nama_sekolah.toLowerCase())).size;
+      if (!(await confirmDialog(`<div class="space-y-2"><p>Simpan pengambilan <strong>${collectiveQueue.length} sertifikat</strong> dari <strong>${sekolahAntre} sekolah</strong> sekaligus?</p>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-0.5"><p>Pengambil: <strong>${esc(nama_pengambil)}</strong> (${esc(nomor_hp)})</p><p>Instansi: <strong>${esc(nama_instansi || collectiveQueue[0].nama_sekolah)}</strong></p><p>Hubungan: <strong>${esc(hubungan_pengambil)}</strong></p><p>Koordinator siswa: <strong>${koorAntre.length > 3 ? koorAntre.length + ' koordinator berbeda' : esc(koorAntre.join(', '))}</strong></p></div></div>`,
         { title: 'Konfirmasi Pengambilan Kolektif', tone: 'success', icon: 'users', okLabel: 'Ya, Simpan', html: true }))) return;
 
       setCollectiveAlert('warning', `Menyimpan ${collectiveQueue.length} sertifikat ke server, mohon tunggu...`);
@@ -3268,6 +3669,8 @@
         document.getElementById('col-instansi').value = '';
         document.getElementById('col-ket').value = '';
         renderCollectiveQueueTable();
+        isiColFilter();   // jumlah belum diambil berubah; pilihan tetap supaya sisa koordinator yang sama mudah dilanjutkan
+        colCari();
         setCollectiveAlert(
           result.trx.status_transaksi === 'TERTUNDA' ? 'warning' : 'success',
           result.trx.status_transaksi === 'TERTUNDA'
@@ -3282,6 +3685,7 @@
         const bad = new Set(result.conflicts.map((c) => String(c.nomor_sertifikat).trim()));
         collectiveQueue = collectiveQueue.filter((q) => !bad.has(String(q.nomor_sertifikat).trim()));
         renderCollectiveQueueTable();
+        renderColHasil();
         setCollectiveAlert(
           'error',
           `DITOLAK — sudah diambil sebelumnya: ${result.conflicts.map((c) => `${c.nomor_sertifikat} (${c.pengambil || '-'}, ${c.tanggal || '-'})`).join('; ')}. ` +
@@ -3448,7 +3852,7 @@
             </button>
           </div>
 
-          <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
             <input type="text" id="st-search" oninput="filterStudentsTable(true)" placeholder="Pencarian cepat..." class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none" />
             <select id="st-wilayah" onchange="filterStudentsTable(true)" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none">
               <option value="">Semua Wilayah</option>
@@ -3506,6 +3910,7 @@
           </div>
         </div>
       `;
+      pasangCombo('st-school', 'Sekolah', 'lg:col-span-2');
       filterStudentsTable(true);
     }
 
@@ -3782,6 +4187,7 @@
         const el = document.getElementById(id);
         if (el) el.addEventListener(el.tagName === 'INPUT' && el.type === 'text' ? 'input' : 'change', () => pgReset('rep'), true);
       });
+      pasangCombo('rep-school', 'Sekolah');
       updateReportTable();
     }
 
@@ -4654,6 +5060,8 @@
             <p class="text-sm text-slate-500">Akun disimpan di server (Supabase), berlaku di semua perangkat. Password disimpan dalam bentuk hash (bcrypt).</p>
           </div>
 
+          <div id="permintaan-akun"></div>
+
           <form id="add-user-form" class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 grid grid-cols-1 sm:grid-cols-5 gap-3">
             <input type="text" id="u-nama" required placeholder="Nama Lengkap" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
             <input type="text" id="u-user" required placeholder="Username (huruf kecil)" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
@@ -4678,7 +5086,7 @@
           </form>
 
           <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200/80">
-            <input id="users-q" type="text" oninput="pgReset('users'); renderUsersTable()" placeholder="Cari nama / username / role..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none" />
+            <input id="users-q" type="text" oninput="pgReset('users'); renderUsersTable()" placeholder="Cari nama / username / role / nomor WA..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none" />
           </div>
           <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
            <div class="overflow-x-auto js-scroll-x">
@@ -4746,7 +5154,135 @@
         loadUsersTable();
       });
 
+      renderPermintaanAkun();
+      loadPermintaanAkun();
       loadUsersTable();
+    }
+
+    async function loadPermintaanAkun() {
+      const user = getCurrentUser();
+      if (!user || !user.token || user.role !== 'ADMIN') return;
+      let res;
+      try {
+        res = await apiPost({ action: 'akun_permintaan', token: user.token }, 30000);
+      } catch (err) { return; }   // dicoba lagi otomatis tiap menit
+      if (res.code === 'AUTH') return handleAuthError();
+      if (!res.ok || !getCurrentUser()) return;
+      const lama = permintaanAkun.length;
+      permintaanAkun = res.items || [];
+      if (permintaanAkun.length !== lama) renderSidebar();
+      renderPermintaanAkun();
+    }
+
+    function renderPermintaanAkun() {
+      const box = document.getElementById('permintaan-akun');
+      if (!box) return;
+      if (!permintaanAkun.length) {
+        box.innerHTML = '<p class="bg-white px-5 py-4 rounded-2xl border border-slate-200/80 text-sm text-slate-500">Tidak ada pendaftaran akun atau lupa password yang menunggu.</p>';
+        return;
+      }
+      box.innerHTML = `
+        <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200/80">
+            <h2 class="font-bold text-slate-900 text-sm">Menunggu Persetujuan (${permintaanAkun.length})</h2>
+            <p class="text-xs text-slate-500 mt-1">Pastikan dulu orangnya memang petugas Anda sebelum menyetujui.</p>
+          </div>
+          <div class="divide-y divide-slate-100 max-h-[28rem] overflow-y-auto">${permintaanAkun.map((r) => `
+            <div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
+              <div class="flex-1 min-w-0">
+                <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold ${r.jenis === 'LUPA' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${r.jenis === 'LUPA' ? 'Lupa password' : 'Daftar akun'}</span>
+                <p class="font-bold text-slate-900 mt-1 break-words">${esc(r.nama || '-')} <span class="font-mono font-normal text-slate-500 text-xs">@${esc(r.username)}</span></p>
+                <p class="text-xs text-slate-500">WA <span class="font-mono">${esc(r.hp)}</span> &bull; ${esc(r.waktu)} WIB</p>
+                ${r.hp_cocok === false ? '<p class="text-xs font-semibold text-rose-700 mt-1">Nomor WA berbeda dengan yang tercatat di akun ini.</p>' : ''}
+                ${r.nama_sama ? '<p class="text-xs font-semibold text-rose-700 mt-1">Sudah ada akun dengan nama yang sama.</p>' : r.nama_lama ? '<p class="text-xs font-semibold text-amber-700 mt-1">Nama ini sudah punya catatan transaksi atau BNBA.</p>' : ''}
+              </div>
+              <div class="flex gap-2 shrink-0">
+                <button onclick="setujuiPermintaan(${Number(r.id)})" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full text-xs font-bold">Setujui</button>
+                <button onclick="tolakPermintaan(${Number(r.id)})" class="px-4 py-2 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-full text-xs font-bold">Tolak</button>
+              </div>
+            </div>`).join('')}</div>
+        </div>`;
+    }
+
+    // Kirim putusan admin. Hasil: balasan server, atau null bila koneksi / sesi bermasalah.
+    async function putuskanPermintaan(isi) {
+      const user = getCurrentUser();
+      if (!user || !user.token) { handleAuthError(); return null; }
+      let res;
+      try {
+        res = await apiPost({ action: 'akun_putus', token: user.token, ...isi });
+      } catch (err) {
+        return { ok: false, error: 'Tidak dapat terhubung ke server. Periksa internet lalu coba lagi.' };
+      }
+      if (res.code === 'AUTH') { handleAuthError(); return null; }
+      if (res.ok || res.code === 'TIDAK_ADA') { loadPermintaanAkun(); loadUsersTable(); }
+      return res;
+    }
+
+    function setujuiPermintaan(id) {
+      const r = permintaanAkun.find((x) => Number(x.id) === id);
+      if (!r) return;
+      const lupa = r.jenis === 'LUPA';
+      let yakin = '';   // nama yang sudah dipastikan admin walau punya catatan lama
+      openDialog({
+        title: lupa ? 'Setujui Password Baru' : 'Setujui Akun Petugas',
+        subtitle: `${esc(r.nama || '-')} (@${esc(r.username)})`,
+        tone: lupa ? 'warning' : 'success',
+        icon: lupa ? 'key-round' : 'user-plus',
+        body: lupa ? `
+          ${isianAkun('dlg-pa-kode', 'Kode 6 angka dari petugas', 'type="text" inputmode="numeric" maxlength="7" autocomplete="off"')}
+          <p class="text-xs leading-relaxed text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 mt-3">Tanyakan kodenya lewat nomor yang sudah Anda kenal, bukan nomor yang tertulis di permintaan. Setelah disetujui, akun ini keluar dari semua perangkat dan masuk lagi dengan password baru.</p>` : `
+          ${isianAkun('dlg-pa-nama', 'Nama di aplikasi', `type="text" maxlength="100" autocomplete="off" value="${esc(r.nama)}"`, 'Nama ini tercatat di transaksi dan BNBA. Harus berbeda dari akun lain.')}
+          <p class="text-xs leading-relaxed text-slate-600 mt-3">Akun dibuat sebagai PETUGAS dan bisa langsung dipakai.</p>`,
+        actions: [
+          { label: 'Batal', kind: 'secondary' },
+          {
+            label: 'Setujui', kind: 'primary', onClick: async (d) => {
+              const isi = { id, putusan: 'SETUJU' };
+              if (lupa) {
+                isi.kode = d.$('#dlg-pa-kode').value.replace(/\D/g, '');
+                if (isi.kode.length !== 6) { d.message('Isi 6 angka kode dari petugas.'); return false; }
+              } else {
+                isi.nama = d.$('#dlg-pa-nama').value.trim();
+                if (isi.nama.length < 3) { d.message('Nama lengkap wajib diisi.'); return false; }
+                if (yakin && yakin === normNama(isi.nama)) isi.yakin = true;
+              }
+              d.message('');
+              d.busy(true, 'Menyimpan...');
+              const res = await putuskanPermintaan(isi);
+              d.busy(false);
+              if (!res) return true;
+              if (res.code === 'NAMA_LAMA') {
+                yakin = normNama(isi.nama);
+                d.message(`${res.error} Akun ini akan bisa membuka dan mengubah catatan itu. Tekan Setujui sekali lagi bila memang orang yang sama, atau ubah namanya.`, 'warning');
+                return false;
+              }
+              if (!res.ok) { d.message(res.error || 'Gagal menyimpan.'); return false; }
+              const wa = '62' + String(res.hp || '').replace(/\D/g, '').replace(/^(62|0)/, '');
+              const pesan = lupa ? 'Password baru JUKUT SERTIF Anda sudah aktif. Silakan masuk di https://infosertif.online' : 'Akun JUKUT SERTIF Anda sudah aktif. Silakan masuk di https://infosertif.online';
+              openDialog({
+                title: lupa ? 'Password Baru Aktif' : 'Akun Sudah Aktif',
+                subtitle: `@${esc(r.username)}`,
+                tone: 'success',
+                body: `<p class="leading-relaxed">Beri tahu petugasnya bahwa ${lupa ? 'password barunya' : 'akunnya'} sudah bisa dipakai.</p>
+                  <a href="https://wa.me/${wa}?text=${encodeURIComponent(pesan)}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold"><i data-lucide="message-circle" class="w-4 h-4"></i>Kabari lewat WhatsApp</a>`,
+                actions: [{ label: 'Tutup', kind: 'secondary' }]
+              });
+              return true;
+            }
+          }
+        ]
+      });
+    }
+
+    async function tolakPermintaan(id) {
+      const r = permintaanAkun.find((x) => Number(x.id) === id);
+      if (!r) return;
+      const lupa = r.jenis === 'LUPA';
+      if (!(await confirmDialog(`Tolak ${lupa ? 'permintaan password baru' : 'pendaftaran'} ${r.username} (${r.nama || '-'})?\n${lupa ? 'Password lama akun ini tetap berlaku.' : 'Akun tidak dibuat.'}`, { title: 'Tolak permintaan?', tone: 'danger', okLabel: 'Ya, Tolak' }))) return;
+      const res = await putuskanPermintaan({ id, putusan: 'TOLAK' });
+      if (!res) return;
+      showToast(res.ok ? `Permintaan ${r.username} ditolak.` : `Gagal: ${res.error || '-'}`, res.ok ? 'success' : 'error');
     }
 
     async function adminUserRequest(body, successMsg) {
@@ -4802,11 +5338,11 @@
       if (!tbody || !user) return;
       const list = window.__serverUsers || [];
       const q = (document.getElementById('users-q')?.value || '').trim().toLowerCase();
-      const rows = list.map((u, i) => ({ u, i })).filter(({ u }) => !q || [u.nama, u.username, u.role].some((v) => String(v || '').toLowerCase().includes(q)));
+      const rows = list.map((u, i) => ({ u, i })).filter(({ u }) => !q || [u.nama, u.username, u.role, u.hp].some((v) => String(v || '').toLowerCase().includes(q)));
       const p = pgSlice('users', rows);
       tbody.innerHTML = p.total === 0 ? `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400 text-xs">${list.length ? 'Tidak ada akun yang cocok.' : 'Belum ada akun.'}</td></tr>` : p.rows.map(({ u, i }) => `
         <tr class="even:bg-slate-50/50">
-          <td class="px-4 py-3 font-semibold text-slate-900 min-w-[150px]">${esc(u.nama)}</td>
+          <td class="px-4 py-3 font-semibold text-slate-900 min-w-[150px]">${esc(u.nama)}${u.hp ? `<span class="block text-xs font-normal text-slate-500 font-mono">WA ${esc(u.hp)}</span>` : ''}</td>
           <td class="px-4 py-3 font-mono">${esc(u.username)}</td>
           <td class="px-4 py-3 font-extrabold text-[#e11d2a]">${esc(u.role)}</td>
           <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${esc(u.created_at)}</td>
@@ -5107,6 +5643,7 @@
       document.getElementById('lolos-koor').addEventListener('change', (e) => { lolosState.koordinator = e.target.value; lolosState.page = 1; loadLolos(); });
       document.getElementById('lolos-status').addEventListener('change', (e) => { lolosState.status = e.target.value; lolosState.page = 1; loadLolos(); });
 
+      pasangCombo('lolos-koor', 'Koordinator');
       renderLolosFilters();
       renderLolosResults();
       loadLolos();
@@ -5315,6 +5852,8 @@
       document.getElementById('ld-koor').addEventListener('change', (e) => { ldState.koor = e.target.value; ldState.page = 1; renderLuarDapilTable(); });
       document.getElementById('ld-kab').addEventListener('change', (e) => { ldState.kab = e.target.value; ldState.page = 1; renderLuarDapilTable(); });
       document.getElementById('ld-status').addEventListener('change', (e) => { ldState.status = e.target.value; ldState.page = 1; renderLuarDapilTable(); });
+      pasangCombo('ld-koor', 'Koordinator');
+      pasangCombo('ld-kab', 'Kab/Kota');
       renderLuarDapilTable();
       refreshBnbaList(false).then((ok) => { if (ok && currentPage === 'luardapil') renderLuarDapilTable(); });
     }
@@ -5329,7 +5868,7 @@
       ldState.koor = k;
       ldState.page = 1;
       const el = document.getElementById('ld-koor');
-      if (el) el.value = k;
+      if (el) { el.value = k; if (el.combo) el.combo.sync(); }
       renderLuarDapilTable();
       document.getElementById('ld-tbody')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -5512,6 +6051,8 @@
       });
       document.getElementById('og-koor').addEventListener('change', (e) => { ogState.koordinator = e.target.value; ogState.page = 1; loadOngoing(); });
       document.getElementById('og-kab').addEventListener('change', (e) => { ogState.kab = e.target.value; ogState.page = 1; loadOngoing(); });
+      pasangCombo('og-koor', 'Koordinator');
+      pasangCombo('og-kab', 'Kab/Kota sekolah');
       renderOngoingFilters();
       renderOngoingResults();
       loadOngoing();
@@ -6136,7 +6677,7 @@
 
           <div id="bnba-summary" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
 
-          <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200/80 grid grid-cols-1 md:grid-cols-6 gap-3">
+          <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200/80 grid grid-cols-1 md:grid-cols-4 xl:grid-cols-7 gap-3">
             <input id="bnba-q" type="text" value="${esc(bnbaFilter.q)}" placeholder="Cari nomor sertifikat / nama siswa / NISN..." class="md:col-span-2 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-[#e11d2a] outline-none" />
             <select id="bnba-wilayah" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
               <option value="" ${bnbaFilter.wilayah === '' ? 'selected' : ''}>Semua wilayah sekolah</option>
@@ -6189,6 +6730,7 @@
       document.getElementById('bnba-milik').addEventListener('change', (e) => { bnbaFilter.milik = e.target.value; bnbaPage = 1; renderBnbaTable(); });
       document.getElementById('bnba-wilayah').addEventListener('change', (e) => { bnbaFilter.wilayah = e.target.value; bnbaPage = 1; renderBnbaTable(); });
 
+      pasangCombo('bnba-sekolah', 'Sekolah', 'md:col-span-2');
       renderBnbaTable();
       if (!bnbaLoading) {
         bnbaLoading = true;
@@ -7224,6 +7766,7 @@
       await syncFromServer();
       if (document.hidden) return;
       liveTick++;
+      if (liveTick % 4 === 0) loadPermintaanAkun();   // hanya berjalan untuk ADMIN
       if (anyModalOpen()) return;
       const el = document.activeElement;
       const typing = el && /INPUT|TEXTAREA|SELECT/.test(el.tagName) && el.closest('#page-container');
