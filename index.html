@@ -2635,21 +2635,29 @@
     const MENU_CEPAT = ['individual', 'collective', 'bnba', 'penyerahan', 'search', 'students', 'transactions'];
 
     // Sapaan mengikuti jam di HP/komputer petugas
-    const SAPAAN = [ // [mulai jam, kalimat, tanda akhir]
-      [0, 'Begadang', '?'], [4, 'Selamat pagi', '!'], [11, 'Selamat siang', '!'], [12, 'Udah makan siang', '?'],
-      [14, 'Selamat siang', '!'], [15, 'Selamat sore', '!'], [18, 'Selamat malam', '!']
+    const SAPAAN = [ // [mulai jam, sapaan, kalimat kedua]; {n} = nama
+      [0, 'Belum tidur, {n}?', 'Burung hantu saja sudah heran.'],
+      [4, 'Pagi, {n}!', 'Mau bangun atau lanjut jadi fosil kasur?'],
+      [11, 'Selamat siang!', 'Matahari sudah tinggi, kamu baru muncul.'],
+      [12, '{n}, sudah makan?', 'Jangan lupa juga liburan.'],
+      [14, 'Siang, kaum rebahan!', 'Gimana inputan?'],
+      [15, 'Sore, {n}!', 'Saatnya nginput atau jalan-jalan?'],
+      [18, 'Malam, {n}!', 'Semangat yaa!']
     ];
     function sapaanWaktu(jam = new Date().getHours()) {
-      const [, kalimat, tanda] = SAPAAN.filter(([mulai]) => jam >= mulai).pop();
+      const [, sapa, lanjut] = SAPAAN.filter(([mulai]) => jam >= mulai).pop();
       const nama = namaRapi((getCurrentUser() || {}).nama).trim();
-      return kalimat + (nama ? ', ' + nama : '') + tanda;
+      const utama = nama ? sapa.replace('{n}', () => nama) : sapa.replace(/, \{n\}|\{n\}, /, '');
+      return [utama.charAt(0).toUpperCase() + utama.slice(1), lanjut];
     }
     const tanggalHariIni = () => new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     // Halaman yang dibiarkan terbuka ikut berganti sapaan dan tanggal
     function segarkanSapaan() {
-      const s = document.getElementById('sapaan-waktu'), t = document.getElementById('sapaan-tanggal');
-      if (s && s.textContent !== sapaanWaktu()) s.textContent = sapaanWaktu();
-      if (t && t.textContent !== tanggalHariIni()) t.textContent = tanggalHariIni();
+      const [sapa, lanjut] = sapaanWaktu();
+      for (const [id, teks] of [['sapaan-waktu', sapa], ['sapaan-lanjut', lanjut], ['sapaan-tanggal', tanggalHariIni()]]) {
+        const el = document.getElementById(id);
+        if (el && el.textContent !== teks) el.textContent = teks;
+      }
     }
     setInterval(segarkanSapaan, 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) segarkanSapaan(); });
@@ -2700,7 +2708,8 @@
           <div class="js-sapaan -mx-3.5 sm:-mx-4 md:mx-0 -mt-3.5 sm:-mt-4 md:mt-0 px-5 md:px-0 pt-3 md:pt-0 pb-6 md:pb-0 rounded-b-[1.75rem] md:rounded-none text-white md:text-slate-900 md:flex md:items-end md:justify-between md:gap-6">
             <div class="min-w-0">
               <p class="text-sm md:text-base font-semibold text-putih/80 md:text-slate-500">Selamat datang kembali,</p>
-              <h1 id="sapaan-waktu" class="font-black tracking-tight break-words md:!text-3xl">${esc(sapaanWaktu())}</h1>
+              <h1 id="sapaan-waktu" class="font-black tracking-tight break-words md:!text-3xl">${esc(sapaanWaktu()[0])}</h1>
+              <p id="sapaan-lanjut" class="text-sm md:text-base font-semibold text-putih/90 md:text-slate-700 mt-0.5">${esc(sapaanWaktu()[1])}</p>
               <p id="sapaan-tanggal" class="text-xs text-putih/70 md:text-slate-500 mt-1">${esc(tanggalHariIni())}</p>
             </div>
             <div class="mt-4 md:mt-0 flex items-center gap-2 md:w-[26rem] md:max-w-[50%]">
